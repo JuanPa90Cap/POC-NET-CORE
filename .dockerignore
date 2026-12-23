@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/*.user
+.git/
+.atl/
+odd/
+tests/
+.env
+docker-compose*.yml
+Dockerfile
+README.md

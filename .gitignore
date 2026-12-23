@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# IDE-generated .NET Framework config, not part of this project
+/Web.config
