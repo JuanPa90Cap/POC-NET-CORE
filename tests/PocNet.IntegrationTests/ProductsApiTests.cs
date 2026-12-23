@@ -16,11 +16,8 @@ public class ProductsApiTests : IDisposable
 
     public void Dispose() => _factory.Dispose();
 
-    // Overridden by the authenticated subclass; anonymous here so REST behavior is tested on its own.
-    protected virtual Task<HttpClient> WriterAsync() => Task.FromResult(_client);
-
-    protected HttpClient Client => _client;
-    protected ApiFactory Factory => _factory;
+    // Writes require a bearer token; reads stay anonymous (_client).
+    private Task<HttpClient> WriterAsync() => AuthHelper.CreateAuthenticatedClientAsync(_factory);
 
     [Fact]
     public async Task Post_creates_product_and_returns_201_with_location()

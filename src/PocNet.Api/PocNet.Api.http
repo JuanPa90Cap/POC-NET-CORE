@@ -9,8 +9,26 @@ GET {{host}}/api/products?page=1&pageSize=20
 ### Create product
 POST {{host}}/api/products
 Content-Type: application/json
+Authorization: Bearer {{login.response.body.accessToken}}
 
 { "name": "Keyboard", "description": "Mechanical", "price": 49.99, "stock": 10 }
 
 ### Get by id (replace the id)
 GET {{host}}/api/products/00000000-0000-0000-0000-000000000000
+
+### Register (returns accessToken)
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{ "email": "dev@example.com", "password": "Str0ng!Passw0rd" }
+
+### Login
+# @name login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "dev@example.com", "password": "Str0ng!Passw0rd" }
+
+### Current user
+GET {{host}}/api/auth/me
+Authorization: Bearer {{login.response.body.accessToken}}

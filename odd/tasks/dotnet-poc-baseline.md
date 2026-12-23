@@ -23,3 +23,4 @@ Branch: `feature/dotnet-poc-baseline`.
 - L2 Decisions: Clean Architecture; PostgreSQL en Docker; JWT propio (register/login); Solo Dockerfile + docker-compose.
 - L3 Environment: SDKs 10.0.405 and 11.0.101; Docker daemon not running → integration tests use SQLite in-memory; compose validated with `docker compose config`.
 - L4 Plan change: integration tests ship with the behavior they cover (test-first); auth split into its own task/commit because it is high risk (security).
+- L5 Build surfaced NU1903 (Microsoft.Bcl.Cryptography 10.0.2 transitive via IdentityModel, GHSA-jhxf-6qff-p2jg) → pinned 10.0.16, commit e62eda8.

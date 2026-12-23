@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using PocNet.Api.Auth;
 using PocNet.Api.Errors;
 using PocNet.Application;
 using PocNet.Infrastructure;
@@ -10,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
+builder.Services.AddJwtAuthentication();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
@@ -30,6 +32,7 @@ app.UseStatusCodePages();
 if (app.Environment.IsDevelopment())
     app.MapOpenApi(); // GET /openapi/v1.json
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
