@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_DB: pocnet
       POSTGRES_USER: pocnet
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/init-secrets.ps1 to create it}
     ports:
       - "5432:5432"
     volumes:
@@ -22,11 +22,11 @@ services:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__Default: "Host=db;Port=5432;Database=pocnet;Username=pocnet;Password=${POSTGRES_PASSWORD}"
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=pocnet;Username=pocnet;Password=${POSTGRES_PASSWORD:?Run scripts/init-secrets.ps1 to create it}"
       Database__ApplyMigrationsOnStartup: "true"
       Jwt__Issuer: pocnet
       Jwt__Audience: pocnet
-      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env (at least 32 bytes)}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Run scripts/init-secrets.ps1 to create it}
     ports:
       - "8080:8080"
 

@@ -50,9 +50,9 @@ Application defines interfaces and Infrastructure implements them, so the domain
 
 Requirements: .NET SDK 10 (pinned in `global.json`) and Docker.
 
-```bash
-# 1. Database only
-POSTGRES_PASSWORD=pocnet_dev_password docker compose up -d db
+```powershell
+# 1. Database only (secrets: see next section; the dev connection string expects pocnet_dev_password)
+$env:POSTGRES_PASSWORD = "pocnet_dev_password"; docker compose up -d db
 
 # 2. API (Development: uses appsettings.Development.json, applies migrations, exposes OpenAPI)
 dotnet run --project src/PocNet.Api
@@ -60,19 +60,25 @@ dotnet run --project src/PocNet.Api
 
 ## Run everything in containers
 
-Compose needs two secrets as environment variables. It fails fast if either is missing.
+Compose needs two secrets. It fails fast if either is missing.
 
 | Variable | Purpose |
 |---|---|
 | `POSTGRES_PASSWORD` | Database password, shared by `db` and `api`. |
-| `JWT_SIGNING_KEY` | HMAC key, at least 32 bytes. Generate one with `openssl rand -base64 48`. |
+| `JWT_SIGNING_KEY` | HMAC key, at least 32 bytes. |
 
-Set them in your shell or in a local, git-ignored `.env` file next to `docker-compose.yml`, then:
+Generate both once with random values. This writes a git-ignored `.env` next to `docker-compose.yml`, which compose loads automatically:
 
-```bash
-docker compose up --build
-curl http://localhost:8080/health
+```powershell
+./scripts/init-secrets.ps1          # Windows PowerShell 5.1 or PowerShell 7+
+docker compose up -d --build
+curl.exe http://localhost:8080/health
 ```
+
+The script never overwrites an existing file. Postgres keeps the password it was first initialized with, so to rotate it,
+run `./scripts/init-secrets.ps1 -Force` and then `docker compose down -v` (this deletes the database volume).
+
+If PowerShell blocks the script, run it once with `powershell -ExecutionPolicy Bypass -File scripts/init-secrets.ps1`.
 
 The `api` container runs as `Production`, as a non-root user, on port 8080, and applies pending migrations on startup.
 
