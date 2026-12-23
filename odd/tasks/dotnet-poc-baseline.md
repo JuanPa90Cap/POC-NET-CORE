@@ -1,0 +1,24 @@
+# .NET POC baseline
+Reference .NET 10 solution showing the core pieces of a modern app: REST API, JWT auth, EF Core + PostgreSQL, Clean Architecture, tests, Docker.
+Branch: `feature/dotnet-poc-baseline`.
+
+## Specs
+- S1 "un proyecto .NET core con los conceptos basicos del stack .net"
+- S2 Covers "REST APIs"
+- S3 Covers "authentication" — decision: "JWT propio (register/login)"
+- S4 Covers "database integration" — decision: "PostgreSQL en Docker"
+- S5 Covers "architecture" — decision: "Clean Architecture (Domain/Application/Infra/Api)"
+- S6 Covers "testing"
+- S7 Covers "deployment" — decision: "Solo Dockerfile + docker-compose"
+
+## Tasks
+- [ ] T1 S1,S5,S6 — solution scaffold, Domain, Application (+ unit tests) — inline — commit: _
+- [ ] T2 S4,S5 — Infrastructure: EF Core Npgsql, DbContext, migration — inline — commit: _
+- [ ] T3 S2,S3 — Api: REST controllers, ProblemDetails, OpenAPI, Identity + JWT — inline — commit: _
+- [ ] T4 S6 — integration tests (WebApplicationFactory, SQLite in-memory) — inline — commit: _
+- [ ] T5 S7 — Dockerfile, docker-compose, README — inline — commit: _
+
+## Log
+- L1 "en esta ruta quiero que cree un proyecto .NET core con los conceptos basicos del stack .net para que cubra> components of a modern application, such as REST APIs, authentication, database integration, architecture, testing, and deployment."
+- L2 Decisions: Clean Architecture; PostgreSQL en Docker; JWT propio (register/login); Solo Dockerfile + docker-compose.
+- L3 Environment: SDKs 10.0.405 and 11.0.101; Docker daemon not running → integration tests use SQLite in-memory; compose validated with `docker compose config`.

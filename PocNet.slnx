@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PocNet.Api/PocNet.Api.csproj" />
+    <Project Path="src/PocNet.Application/PocNet.Application.csproj" />
+    <Project Path="src/PocNet.Domain/PocNet.Domain.csproj" />
+    <Project Path="src/PocNet.Infrastructure/PocNet.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PocNet.IntegrationTests/PocNet.IntegrationTests.csproj" />
+    <Project Path="tests/PocNet.UnitTests/PocNet.UnitTests.csproj" />
+  </Folder>
+</Solution>
