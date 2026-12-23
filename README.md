@@ -46,41 +46,35 @@ Application defines interfaces and Infrastructure implements them, so the domain
 
 `src/PocNet.Api/PocNet.Api.http` has ready-to-run requests for VS Code / Visual Studio / Rider.
 
-## Run locally
-
-Requirements: .NET SDK 10 (pinned in `global.json`) and Docker.
-
-```powershell
-# 1. Database only (secrets: see next section; the dev connection string expects pocnet_dev_password)
-$env:POSTGRES_PASSWORD = "pocnet_dev_password"; docker compose up -d db
-
-# 2. API (Development: uses appsettings.Development.json, applies migrations, exposes OpenAPI)
-dotnet run --project src/PocNet.Api
-```
-
 ## Run everything in containers
 
-Compose needs two secrets. It fails fast if either is missing.
-
-| Variable | Purpose |
-|---|---|
-| `POSTGRES_PASSWORD` | Database password, shared by `db` and `api`. |
-| `JWT_SIGNING_KEY` | HMAC key, at least 32 bytes. |
-
-Generate both once with random values. This writes a git-ignored `.env` next to `docker-compose.yml`, which compose loads automatically:
+Requirements: Docker. No manual setup and no secrets file:
 
 ```powershell
-./scripts/init-secrets.ps1          # Windows PowerShell 5.1 or PowerShell 7+
 docker compose up -d --build
-curl.exe http://localhost:8080/health
+curl.exe http://localhost:8080/health      # Healthy
 ```
 
-The script never overwrites an existing file. Postgres keeps the password it was first initialized with, so to rotate it,
-run `./scripts/init-secrets.ps1 -Force` and then `docker compose down -v` (this deletes the database volume).
-
-If PowerShell blocks the script, run it once with `powershell -ExecutionPolicy Bypass -File scripts/init-secrets.ps1`.
+On first run, the `secrets-init` container generates a random database password and JWT signing key
+into the `secrets` Docker volume. Postgres reads the password through `POSTGRES_PASSWORD_FILE`.
+The API reads one file per setting (`ConnectionStrings__Default`, `Jwt__SigningKey`) from `SecretsDirectory`,
+using the .NET key-per-file configuration provider. The secrets never touch the repository or the host filesystem.
 
 The `api` container runs as `Production`, as a non-root user, on port 8080, and applies pending migrations on startup.
+
+To reset everything (database and secrets): `docker compose down -v`.
+
+## Run the API from your IDE
+
+Requirements: .NET SDK 10 (pinned in `global.json`). Start only the database, then pass the generated
+connection string to the API:
+
+```powershell
+docker compose up -d db
+$pw = docker compose exec -T db cat /run/secrets/postgres_password
+$env:ConnectionStrings__Default = "Host=localhost;Port=5432;Database=pocnet;Username=pocnet;Password=$pw"
+dotnet run --project src/PocNet.Api    # Development: applies migrations, exposes /openapi/v1.json
+```
 
 ## Tests
 

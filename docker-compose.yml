@@ -1,14 +1,45 @@
+# `docker compose up -d --build` works with no manual setup.
+# On first run, `secrets-init` generates a random DB password and JWT signing key
+# into the `secrets` volume. They never touch the repo or the host filesystem,
+# and they survive restarts. `docker compose down -v` wipes them together with the database.
+
 services:
+  secrets-init:
+    image: alpine:3.21
+    volumes:
+      - secrets:/secrets
+    entrypoint:
+      - sh
+      - -euc
+      - |
+        if [ -s /secrets/postgres_password ] && [ -s /secrets/api/ConnectionStrings__Default ] && [ -s /secrets/api/Jwt__SigningKey ]; then
+          echo "secrets-init: existing secrets kept"
+          exit 0
+        fi
+        mkdir -p /secrets/api
+        pw=$$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
+        printf '%s' "$$pw" > /secrets/postgres_password
+        printf 'Host=db;Port=5432;Database=pocnet;Username=pocnet;Password=%s' "$$pw" > /secrets/api/ConnectionStrings__Default
+        head -c 48 /dev/urandom | base64 | tr -d '\n' > /secrets/api/Jwt__SigningKey
+        # Readable by the non-root users of the postgres and api images.
+        chmod 0755 /secrets /secrets/api
+        chmod 0444 /secrets/postgres_password /secrets/api/*
+        echo "secrets-init: new secrets generated"
+
   db:
     image: postgres:17-alpine
+    depends_on:
+      secrets-init:
+        condition: service_completed_successfully
     environment:
       POSTGRES_DB: pocnet
       POSTGRES_USER: pocnet
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/init-secrets.ps1 to create it}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - secrets:/run/secrets:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U pocnet -d pocnet"]
       interval: 5s
@@ -22,13 +53,16 @@ services:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__Default: "Host=db;Port=5432;Database=pocnet;Username=pocnet;Password=${POSTGRES_PASSWORD:?Run scripts/init-secrets.ps1 to create it}"
       Database__ApplyMigrationsOnStartup: "true"
       Jwt__Issuer: pocnet
       Jwt__Audience: pocnet
-      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Run scripts/init-secrets.ps1 to create it}
+      # Supplies ConnectionStrings__Default and Jwt__SigningKey (one file per setting).
+      SecretsDirectory: /run/secrets/api
+    volumes:
+      - secrets:/run/secrets:ro
     ports:
       - "8080:8080"
 
 volumes:
   pgdata:
+  secrets:

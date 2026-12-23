@@ -7,6 +7,16 @@ using PocNet.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Container secrets: one file per setting (e.g. Jwt__SigningKey), mounted by docker compose.
+// Added last, so it overrides appsettings and env vars. A configured but missing directory fails startup.
+var secretsDirectory = builder.Configuration["SecretsDirectory"];
+if (!string.IsNullOrWhiteSpace(secretsDirectory))
+{
+    if (!Directory.Exists(secretsDirectory))
+        throw new DirectoryNotFoundException($"SecretsDirectory '{secretsDirectory}' does not exist.");
+    builder.Configuration.AddKeyPerFile(secretsDirectory, optional: false);
+}
+
 // Composition root: the only place that knows every layer.
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
