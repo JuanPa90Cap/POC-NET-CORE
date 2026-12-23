@@ -13,12 +13,13 @@ Branch: `feature/dotnet-poc-baseline`.
 
 ## Tasks
 - [x] T1 S1,S5,S6 — solution scaffold, Domain, Application (+ unit tests) — inline — commit: 5f886df
-- [ ] T2 S4,S5 — Infrastructure: EF Core Npgsql, DbContext, migration — inline — commit: _
-- [ ] T3 S2,S3 — Api: REST controllers, ProblemDetails, OpenAPI, Identity + JWT — inline — commit: _
-- [ ] T4 S6 — integration tests (WebApplicationFactory, SQLite in-memory) — inline — commit: _
+- [x] T2 S4,S5 — Infrastructure: EF Core Npgsql, Identity store, initial migration — inline — commit: 8bcbb7a
+- [ ] T3 S2,S6 — Api: REST products controller, ProblemDetails error mapping, OpenAPI, health check + integration tests (WebApplicationFactory, SQLite in-memory) — inline — commit: _
+- [ ] T4 S3,S6 — JWT auth: register/login/me, protect write endpoints + integration tests; Risk: item 2 (security) → own commit, independent verify — inline — commit: _
 - [ ] T5 S7 — Dockerfile, docker-compose, README — inline — commit: _
 
 ## Log
 - L1 "en esta ruta quiero que cree un proyecto .NET core con los conceptos basicos del stack .net para que cubra> components of a modern application, such as REST APIs, authentication, database integration, architecture, testing, and deployment."
 - L2 Decisions: Clean Architecture; PostgreSQL en Docker; JWT propio (register/login); Solo Dockerfile + docker-compose.
 - L3 Environment: SDKs 10.0.405 and 11.0.101; Docker daemon not running → integration tests use SQLite in-memory; compose validated with `docker compose config`.
+- L4 Plan change: integration tests ship with the behavior they cover (test-first); auth split into its own task/commit because it is high risk (security).

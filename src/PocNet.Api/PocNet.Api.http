@@ -1,6 +1,16 @@
-@PocNet.Api_HostAddress = http://localhost:5207
+@host = http://localhost:5207
 
-GET {{PocNet.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Health
+GET {{host}}/health
 
-###
+### List products (paged)
+GET {{host}}/api/products?page=1&pageSize=20
+
+### Create product
+POST {{host}}/api/products
+Content-Type: application/json
+
+{ "name": "Keyboard", "description": "Mechanical", "price": 49.99, "stock": 10 }
+
+### Get by id (replace the id)
+GET {{host}}/api/products/00000000-0000-0000-0000-000000000000
