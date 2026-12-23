@@ -45,7 +45,11 @@ internal sealed class AuthService(
         }
 
         if (await users.IsLockedOutAsync(user))
+        {
+            // Same cost as a real check, so timing does not reveal that the account is locked.
+            users.PasswordHasher.HashPassword(user, password);
             throw new UnauthorizedException(InvalidCredentials);
+        }
 
         if (!await users.CheckPasswordAsync(user, password))
         {

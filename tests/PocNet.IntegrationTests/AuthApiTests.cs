@@ -141,6 +141,48 @@ public class AuthApiTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("other-issuer", "pocnet-tests")]
+    [InlineData("pocnet-tests", "other-audience")]
+    public async Task Token_with_wrong_issuer_or_audience_is_rejected(string issuer, string audience)
+    {
+        var token = new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
+            issuer: issuer,
+            audience: audience,
+            claims: [new("sub", "someone")],
+            expires: DateTime.UtcNow.AddMinutes(5),
+            signingCredentials: new SigningCredentials(
+                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(ApiFactory.JwtSigningKey)),
+                SecurityAlgorithms.HmacSha256)));
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/auth/me")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Unsigned_alg_none_token_is_rejected_and_stores_nothing()
+    {
+        var unsigned = new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
+            "pocnet-tests", "pocnet-tests", [new("sub", "x")], expires: DateTime.UtcNow.AddMinutes(5)));
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", unsigned);
+
+        var response = await _client.PostAsJsonAsync("/api/products", new CreateProductRequest("X", null, 1m, 1));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        _client.DefaultRequestHeaders.Authorization = null;
+        Assert.Contains("\"totalCount\":0", await _client.GetStringAsync("/api/products"));
+    }
+
+    [Fact]
+    public async Task Get_by_id_is_anonymous()
+    {
+        var writer = await AuthHelper.CreateAuthenticatedClientAsync(_factory);
+        var created = await (await writer.PostAsJsonAsync("/api/products", new CreateProductRequest("Pen", null, 1m, 1)))
+            .Content.ReadFromJsonAsync<ProductDto>();
+
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/products/{created!.Id}")).StatusCode);
+    }
+
     [Fact]
     public async Task Expired_token_is_rejected()
     {
