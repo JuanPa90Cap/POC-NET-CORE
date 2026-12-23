@@ -16,7 +16,7 @@ Branch: `feature/dotnet-poc-baseline`.
 - [x] T2 S4,S5 — Infrastructure: EF Core Npgsql, Identity store, initial migration — inline — commit: 8bcbb7a
 - [x] T3 S2,S6 — Api: REST products controller, ProblemDetails error mapping, OpenAPI, health check + integration tests (WebApplicationFactory, SQLite in-memory) — inline — commit: 8693d6d
 - [x] T4 S3,S6 — JWT auth: register/login/me, protect write endpoints + integration tests; Risk: item 2 (security) → own commit, independent verify — inline — commit: 75db56c, 5266ea8
-- [ ] T5 S7 — Dockerfile, docker-compose, README — inline — commit: _
+- [x] T5 S7 — Dockerfile, docker-compose, README — inline — commit: 41cfad3
 
 ## Log
 - L1 "en esta ruta quiero que cree un proyecto .NET core con los conceptos basicos del stack .net para que cubra> components of a modern application, such as REST APIs, authentication, database integration, architecture, testing, and deployment."
@@ -26,3 +26,4 @@ Branch: `feature/dotnet-poc-baseline`.
 - L5 Build surfaced NU1903 (Microsoft.Bcl.Cryptography 10.0.2 transitive via IdentityModel, GHSA-jhxf-6qff-p2jg) → pinned 10.0.16, commit e62eda8.
 - L6 T4 independent verify (gentle-ai-verify): S3 pass (code), no security blockers; its test run failed on sandbox env (no LOCALAPPDATA) — suite run in workspace instead: 41/41. Applied: locked-out hash timing, wrong issuer/audience/alg=none/anonymous GET tests, 401 docs (5266ea8). Accepted trade-off: register returns 409 for existing email (enumeration) — documented in README.
 - L7 Native review lineage review-4d4bfb999a79d8ad (base e62eda8..75db56c, lenses risk+reliability) blocked: configuration, actor user — no model configured for review-risk routing key.
+- L8 T5: safety policy blocks .env* paths → no .env.example; secrets documented in README. Verified: compose config OK (fails fast without secrets), dotnet publish OK. Image build/run not verified (Docker daemon not running).
