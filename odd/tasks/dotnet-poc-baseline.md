@@ -14,7 +14,7 @@ Branch: `feature/dotnet-poc-baseline`.
 ## Tasks
 - [x] T1 S1,S5,S6 — solution scaffold, Domain, Application (+ unit tests) — inline — commit: 5f886df
 - [x] T2 S4,S5 — Infrastructure: EF Core Npgsql, Identity store, initial migration — inline — commit: 8bcbb7a
-- [ ] T3 S2,S6 — Api: REST products controller, ProblemDetails error mapping, OpenAPI, health check + integration tests (WebApplicationFactory, SQLite in-memory) — inline — commit: _
+- [x] T3 S2,S6 — Api: REST products controller, ProblemDetails error mapping, OpenAPI, health check + integration tests (WebApplicationFactory, SQLite in-memory) — inline — commit: 8693d6d
 - [ ] T4 S3,S6 — JWT auth: register/login/me, protect write endpoints + integration tests; Risk: item 2 (security) → own commit, independent verify — inline — commit: _
 - [ ] T5 S7 — Dockerfile, docker-compose, README — inline — commit: _
 
