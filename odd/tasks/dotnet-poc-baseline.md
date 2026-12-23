@@ -12,7 +12,7 @@ Branch: `feature/dotnet-poc-baseline`.
 - S7 Covers "deployment" — decision: "Solo Dockerfile + docker-compose"
 
 ## Tasks
-- [ ] T1 S1,S5,S6 — solution scaffold, Domain, Application (+ unit tests) — inline — commit: _
+- [x] T1 S1,S5,S6 — solution scaffold, Domain, Application (+ unit tests) — inline — commit: 5f886df
 - [ ] T2 S4,S5 — Infrastructure: EF Core Npgsql, DbContext, migration — inline — commit: _
 - [ ] T3 S2,S3 — Api: REST controllers, ProblemDetails, OpenAPI, Identity + JWT — inline — commit: _
 - [ ] T4 S6 — integration tests (WebApplicationFactory, SQLite in-memory) — inline — commit: _
