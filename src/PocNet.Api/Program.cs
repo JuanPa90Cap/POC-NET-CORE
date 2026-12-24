@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using PocNet.Api.Auth;
 using PocNet.Api.Errors;
+using PocNet.Api.OpenApi;
 using PocNet.Application;
 using PocNet.Infrastructure;
 using PocNet.Infrastructure.Persistence;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,7 +27,11 @@ builder.Services.AddJwtAuthentication();
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<BearerSecurityTransformer>();
+    options.AddOperationTransformer<BearerSecurityTransformer>();
+});
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 
 var app = builder.Build();
@@ -39,8 +45,13 @@ if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-if (app.Environment.IsDevelopment())
+// Interactive API docs. Off by default (appsettings.json); on in Development and docker compose.
+if (app.Configuration.GetValue<bool>("ApiDocs:Enabled"))
+{
     app.MapOpenApi(); // GET /openapi/v1.json
+    app.MapScalarApiReference(options => options.AddPreferredSecuritySchemes([BearerSecurityTransformer.SchemeName])); // GET /scalar/
+    app.MapGet("/", () => Results.Redirect("/scalar/")).ExcludeFromDescription();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();

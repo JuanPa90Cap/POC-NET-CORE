@@ -29,7 +29,7 @@ Application defines interfaces and Infrastructure implements them, so the domain
 | Auth | `Infrastructure/Auth`, `Api/Auth` | Identity stores users and password hashes. HS256 JWT bearer tokens, lockout after 5 failed logins. |
 | Config | `appsettings*.json` + env vars | The JWT settings are validated at startup, and the app refuses to start with a signing key under 32 bytes. |
 | Health | `GET /health` | Includes a database connectivity check. |
-| OpenAPI | `GET /openapi/v1.json` | Development environment only. |
+| API docs | `GET /` → `/scalar/`, `GET /openapi/v1.json` | Interactive [Scalar](https://scalar.com) UI over the OpenAPI document, with a JWT bearer scheme. Controlled by `ApiDocs:Enabled`: off in `appsettings.json`, on in Development and in docker compose. When off, all three routes return 404. |
 
 ## API
 
@@ -55,6 +55,13 @@ docker compose up -d --build
 curl.exe http://localhost:8080/health      # Healthy
 ```
 
+Open http://localhost:8080/ in a browser: it redirects to the Scalar UI (`/scalar/`), where you can try every endpoint.
+To call protected endpoints, run `POST /api/auth/register` (or `/api/auth/login`), copy the `accessToken`
+from the response, paste it into the **Bearer** authentication field, and send the request.
+
+The docs are on because compose sets `ApiDocs__Enabled: "true"`. For a real deploy, set `ApiDocs__Enabled=false`
+(or remove the variable; the default in `appsettings.json` is off): `/`, `/scalar/` and `/openapi/v1.json` then return 404.
+
 On first run, the `secrets-init` container generates a random database password and JWT signing key
 into the `secrets` Docker volume. Postgres reads the password through `POSTGRES_PASSWORD_FILE`.
 The API reads one file per setting (`ConnectionStrings__Default`, `Jwt__SigningKey`) from `SecretsDirectory`,
@@ -73,7 +80,7 @@ connection string to the API:
 docker compose up -d db
 $pw = docker compose exec -T db cat /run/secrets/postgres_password
 $env:ConnectionStrings__Default = "Host=localhost;Port=5432;Database=pocnet;Username=pocnet;Password=$pw"
-dotnet run --project src/PocNet.Api    # Development: applies migrations, exposes /openapi/v1.json
+dotnet run --project src/PocNet.Api    # Development: applies migrations, enables the Scalar UI at /
 ```
 
 ## Tests

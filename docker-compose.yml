@@ -56,6 +56,8 @@ services:
       Database__ApplyMigrationsOnStartup: "true"
       Jwt__Issuer: pocnet
       Jwt__Audience: pocnet
+      # Scalar UI at http://localhost:8080/ (redirects to /scalar/). Set to "false" for a real deploy.
+      ApiDocs__Enabled: "true"
       # Supplies ConnectionStrings__Default and Jwt__SigningKey (one file per setting).
       SecretsDirectory: /run/secrets/api
     volumes:
