@@ -1,0 +1,32 @@
+# React frontend for PocNet API
+React SPA in `frontend/` that consumes the PocNet REST API (auth + products CRUD), following current market best practices.
+Branch: `feature/react-frontend` (stacked on `feature/dotnet-poc-baseline`).
+
+## Specs
+- S1 "Genrar un UI para usar el backend create, este frontend generalo con reactjs con las mejores practicas del mercado"
+- S2 Stack (proposed and accepted): Vite + React + TypeScript strict; TanStack Query (server state); React Router (protected routes); react-hook-form + zod (validation mirroring backend rules); Vitest + Testing Library + MSW; ESLint + Prettier.
+- S3 Styling — decision: "Tailwind CSS + shadcn/ui"
+- S4 Scope — decision: "Auth + CRUD de productos": "Registro, login, logout, listado paginado, crear/editar/borrar, perfil (/me)"
+- S5 Token — decision: "Memoria + sessionStorage": "Sobrevive al refresh, se borra al cerrar la pestaña; sin cambios en el backend."
+- S6 Serving — decision: "Vite dev + contenedor nginx en compose": "npm run dev para desarrollar (proxy a la API) y un servicio 'web' en docker compose; sin CORS"
+
+## Backend contract (from the existing API, for reference)
+- `POST /api/auth/register` and `POST /api/auth/login`, body `{ email, password }` → 200 `{ accessToken, tokenType: "Bearer", expiresAtUtc }`. Register: 409 detail "Email is already registered."; 400 with Identity password messages (min 8 chars, requires digit, lowercase, uppercase, non-alphanumeric). Login failure: 401 detail "Invalid email or password." (also when locked out).
+- `GET /api/auth/me` (bearer) → `{ userId, email }`.
+- `GET /api/products?page=1&pageSize=20` (anonymous, pageSize 1–100) → `{ items: ProductDto[], page, pageSize, totalCount }`.
+- `GET /api/products/{id}` (anonymous) → `ProductDto` `{ id, name, description|null, price, stock, createdAtUtc, updatedAtUtc|null }`; 404 problem.
+- `POST /api/products` (bearer) body `{ name, description?, price, stock }` → 201 + Location; `PUT /api/products/{id}` (bearer) → 200 ProductDto; `DELETE /api/products/{id}` (bearer) → 204.
+- Rules: name required, trimmed, ≤200; description ≤2000; price ≥0 (2 decimals); stock integer ≥0.
+- Errors are RFC 9457 `application/problem+json` with `title`, `status`, `detail`. 401 without body when the token is missing/invalid/expired.
+- API listens on http://localhost:8080 via `docker compose up -d`.
+
+## Tasks
+- [x] T1 S1,S2,S3,S5 — scaffold `frontend/` (Vite React TS, Tailwind, shadcn/ui, ESLint/Prettier, Vitest+MSW), typed API client with problem-details errors, auth (register/login/logout/me, token in memory+sessionStorage, expiry + 401 handling), app shell + protected routes + tests — worker — commit: 1cad004
+- [ ] T2 S4 — products screens: paged list, detail, create/edit form (zod mirroring backend rules), delete with confirmation, empty/loading/error states, toasts + tests — worker — commit: _
+- [ ] T3 S6 — Vite dev proxy, `frontend/Dockerfile` (multi-stage, nginx, SPA fallback, `/api` proxy to api), compose `web` service, README — worker — commit: _
+
+## Log
+- L1 "Genrar un UI para usar el backend create, este frontend generalo con reactjs con las mejores practicas del mercado"
+- L2 Decisions: Tailwind CSS + shadcn/ui; Auth + CRUD de productos; Memoria + sessionStorage; Vite dev + contenedor nginx en compose.
+- L3 Environment: Node v26.15.1, npm 11.21.3 (no pnpm); Docker running.
+- L4 T1 verified by parent: lint/typecheck 0, 37/37 tests, build OK (chunk 658 kB > 500 kB advisory), npm audit 0. Removed template leftovers. `cn` package: maintainer shadcn, repo shadcn-ui/cn [Inferred legit]. TS pinned ~6.0 (typescript-eslint limit).
