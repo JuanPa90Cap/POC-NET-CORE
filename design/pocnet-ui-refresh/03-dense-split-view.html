@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Dense split-view workspace · PocNet UI refresh</title>
+<style>
+:root{
+--background:oklch(1 0 0);--foreground:oklch(0.145 0 0);--card:oklch(1 0 0);--muted:oklch(0.97 0 0);--muted-foreground:oklch(0.556 0 0);
+--secondary:oklch(0.97 0 0);--secondary-foreground:oklch(0.205 0 0);--border:oklch(0.922 0 0);--input:oklch(0.922 0 0);
+--destructive:oklch(0.577 0.245 27.325);--sidebar:oklch(0.985 0 0);--chart-3:oklch(0.439 0 0);
+--board:oklch(0.97 0 0);--board-text:oklch(0.439 0 0);
+--font-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue','Noto Sans',Arial,sans-serif;
+--font-mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;
+--primary:oklch(0.511 0.096 186.391);--primary-foreground:oklch(0.985 0 0);--primary-soft:oklch(0.984 0.014 180.72);--chrome:oklch(0.205 0 0);--chrome-foreground:oklch(0.985 0 0);--chrome-muted:oklch(0.708 0 0);--warn:oklch(0.555 0.163 48.998);--warn-soft:oklch(0.987 0.022 95.277);--focus:oklch(0.511 0.096 186.391);--radius:0.375rem;}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{width:1440px;height:1816px;overflow:hidden;background:var(--board);color:var(--foreground);font:14px/1.43 var(--font-sans);-webkit-font-smoothing:antialiased}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.board{padding:32px}
+.intro{height:184px;display:grid;grid-template-columns:1fr 560px;gap:32px;align-items:start}
+.intro h1{margin:0;font-size:1.5rem;line-height:2rem;font-weight:600;letter-spacing:-0.025em}
+.intro .kicker{margin:0 0 4px;font-size:.75rem;font-weight:500;color:var(--board-text);letter-spacing:.02em;text-transform:uppercase}
+.intro .trade{margin:6px 0 0;color:var(--board-text);max-width:68ch}
+.tokens{background:var(--background);border-radius:10px;box-shadow:0 0 0 1px var(--border);padding:10px 14px;font-size:.75rem;line-height:1.1rem}
+.tokens h2{margin:0 0 4px;font-size:.75rem;font-weight:600}
+.tokens ul{margin:0;padding-left:16px}
+.tokens code{font-family:var(--font-mono);font-size:.7rem}
+.row1{display:flex;gap:26px;margin-top:24px;height:876px}
+.row2{display:flex;gap:28px;margin-top:32px;height:632px}
+figure{margin:0}
+figcaption{height:24px;margin-bottom:8px;display:flex;align-items:center;gap:8px;font-size:.75rem;font-weight:500;color:var(--board-text)}
+figcaption b{color:var(--foreground);font-weight:600}
+.vp-desk{width:960px;height:633px;overflow:hidden;border-radius:12px;background:var(--background);box-shadow:0 0 0 1px var(--border),0 4px 6px -1px rgb(0 0 0 / 0.1),0 2px 4px -2px rgb(0 0 0 / 0.1);position:relative}
+.vp-desk>.app{width:1280px;height:844px;transform:scale(.75);transform-origin:0 0}
+.vp-mob{width:390px;height:844px;overflow:hidden;border-radius:32px;background:var(--background);box-shadow:0 0 0 8px var(--foreground),0 4px 6px -1px rgb(0 0 0 / 0.1);position:relative}
+.notes{margin-top:16px;height:195px;background:var(--background);border-radius:12px;box-shadow:0 0 0 1px var(--border);padding:14px 18px;font-size:.8125rem;display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;align-content:start}
+.notes h2{grid-column:1/-1;margin:0 0 4px;font-size:.875rem;font-weight:600}
+.notes p{margin:0}
+.notes strong{font-weight:600}
+.r2a{width:560px}.r2b,.r2c{width:380px}
+.panel{height:600px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--border);position:relative}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.is-focus{outline:2px solid var(--focus);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion: no-preference){
+  a,button,.hover-t{transition:background-color 150ms cubic-bezier(0.4,0,0.2,1),color 150ms cubic-bezier(0.4,0,0.2,1),box-shadow 150ms cubic-bezier(0.4,0,0.2,1)}
+}
+
+
+
+.app{display:flex;flex-direction:column;background:var(--background);font-size:13px;height:844px}
+.bar{height:48px;flex:none;display:flex;align-items:center;gap:20px;padding:0 20px;background:var(--chrome);color:var(--chrome-foreground)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:-0.025em;font-size:.9375rem;color:inherit;text-decoration:none}
+.brand .ic{color:oklch(0.984 0.014 180.72)}
+.tabs{display:flex;height:100%;gap:4px}
+.tabs a{display:flex;align-items:center;padding:0 12px;color:var(--chrome-muted);text-decoration:none;font-weight:500;border-bottom:2px solid transparent;border-top:2px solid transparent}
+.tabs a:hover{color:var(--chrome-foreground)}
+.tabs a[aria-current=page]{color:var(--chrome-foreground);border-bottom-color:var(--chrome-foreground)}
+.bar .who{margin-left:auto;color:var(--chrome-muted);font-size:.8125rem}
+.bar .lo{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:var(--radius);border:1px solid oklch(1 0 0 / 15%);background:transparent;color:var(--chrome-foreground);font:500 .8125rem var(--font-sans);cursor:pointer}
+.bar .lo:hover{background:oklch(0.269 0 0)}
+.tool{height:56px;flex:none;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--border)}
+.tool h2{margin:0;font-size:1.125rem;font-weight:600;letter-spacing:-0.01em}
+.count{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;background:var(--muted);font:600 .75rem var(--font-mono);color:var(--foreground)}
+.tool .sp{flex:1}
+.tool label{color:var(--muted-foreground);display:flex;gap:8px;align-items:center}
+select{height:30px;border:1px solid var(--input);border-radius:var(--radius);background:var(--background);color:var(--foreground);padding:0 6px;font:inherit}
+.range{font-family:var(--font-mono);font-size:.75rem;color:var(--muted-foreground)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--radius);border:1px solid transparent;font:500 .8125rem/1 var(--font-sans);cursor:pointer;text-decoration:none;background:var(--primary);color:var(--primary-foreground)}
+.btn:hover{background:oklch(0.437 0.078 188.216)}
+.btn.outline{background:var(--background);color:var(--foreground);border-color:var(--border)}
+.btn.outline:hover{background:var(--muted)}
+.btn.danger{background:var(--background);color:var(--destructive);border-color:var(--destructive)}
+.btn.danger:hover{background:var(--destructive);color:oklch(0.985 0 0)}
+.btn.solid-danger{background:var(--destructive);color:oklch(0.985 0 0)}
+.btn.sq{width:32px;padding:0}
+.btn:disabled{opacity:.5;cursor:default}
+.split{flex:1;display:flex;min-height:0}
+.tw{flex:1;min-width:0;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead th{position:sticky;top:0;height:34px;padding:0 12px;text-align:left;font-weight:500;font-size:.75rem;color:var(--muted-foreground);background:var(--sidebar);border-bottom:1px solid var(--border);white-space:nowrap}
+th.r,td.r{text-align:right}
+tbody td{height:34px;padding:0 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr:hover{background:var(--sidebar)}
+tbody tr.sel{background:var(--primary-soft);box-shadow:inset 3px 0 0 var(--primary)}
+td.nm{max-width:0;width:44%}
+td.nm a{display:block;overflow:hidden;text-overflow:ellipsis;color:var(--foreground);text-decoration:none;font-weight:500}
+td.nm a:hover{text-decoration:underline;text-underline-offset:3px}
+.mono{font-family:var(--font-mono);font-size:.75rem;font-variant-numeric:tabular-nums}
+td.dt{color:var(--muted-foreground);font-size:.75rem}
+.chip{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 6px;border-radius:4px;font-size:.6875rem;font-weight:600;margin-right:6px;vertical-align:1px}
+.chip.out{color:var(--destructive);box-shadow:inset 0 0 0 1px var(--destructive)}
+.chip.low{color:var(--warn);background:var(--warn-soft);box-shadow:inset 0 0 0 1px var(--warn)}
+.detail{width:400px;flex:none;border-left:1px solid var(--border);padding:20px 22px;display:flex;flex-direction:column;gap:14px;background:var(--background)}
+.detail .lbl{margin:0;font-size:.6875rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-foreground)}
+.detail h3{margin:2px 0 0;font-size:1.25rem;line-height:1.6rem;font-weight:600;letter-spacing:-0.02em}
+.detail .desc{margin:0;color:var(--foreground);font-size:.875rem}
+dl{margin:0;display:grid;grid-template-columns:110px 1fr;border-top:1px solid var(--border)}
+dt,dd{margin:0;padding:9px 0;border-bottom:1px solid var(--border)}
+dt{color:var(--muted-foreground)}
+dd{font-weight:500}
+.acts{display:flex;gap:8px}
+.proposal{margin-top:auto;font-size:.75rem;color:var(--foreground);background:var(--warn-soft);border:1px dashed var(--warn);border-radius:var(--radius);padding:8px 10px}
+/* mobile */
+.m{height:100%;display:flex;flex-direction:column;background:var(--background);font-size:14px}
+.m .bar{height:52px;padding:0 8px 0 16px;gap:8px}
+.m .bar .btn{margin-left:auto;height:44px}
+.m .bar .menu{width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;color:var(--chrome-foreground);border-radius:var(--radius);cursor:pointer}
+.m-tabs{display:flex;height:44px;border-bottom:1px solid var(--border);padding:0 8px}
+.m-tabs a{display:flex;align-items:center;padding:0 12px;color:var(--muted-foreground);text-decoration:none;font-weight:500;border-bottom:2px solid transparent}
+.m-tabs a[aria-current=page]{color:var(--foreground);border-bottom-color:var(--primary)}
+.m-tool{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--border);background:var(--sidebar)}
+.m-tool h2{margin:0;font-size:1rem;font-weight:600}
+.m-tool .sp{flex:1}
+.m-tool .btn{width:44px;height:44px;padding:0}
+.m-rows{list-style:none;margin:0;padding:0}
+.m-rows li{border-bottom:1px solid var(--border)}
+.m-rows a{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 16px;min-height:58px;color:var(--foreground);text-decoration:none}
+.m-rows .n{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m-rows .s{font-size:.75rem;color:var(--muted-foreground)}
+.m-rows .p{text-align:right}
+/* row 2 */
+.p-bg{height:100%;background:var(--background)}
+.ep{padding:20px 24px}
+.ep .lbl{margin:0;font-size:.6875rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-foreground)}
+.ep h3{margin:2px 0 14px;font-size:1.125rem;font-weight:600}
+.hf{display:grid;grid-template-columns:110px 1fr;gap:6px 14px;align-items:start;padding:10px 0;border-top:1px solid var(--border)}
+.hf label{padding-top:7px;font-weight:500;font-size:.8125rem}
+.in{height:32px;width:100%;border:1px solid var(--input);border-radius:var(--radius);padding:0 8px;font:13px var(--font-sans);background:var(--background);color:var(--foreground)}
+.in.mono{font-family:var(--font-mono)}
+textarea.in{height:88px;padding:6px 8px;resize:none;line-height:1.43}
+.in[aria-invalid=true]{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklch,var(--destructive) 20%,transparent)}
+.help{margin:4px 0 0;font-size:.75rem;color:var(--muted-foreground)}
+.err{margin:4px 0 0;font-size:.75rem;color:var(--destructive);display:flex;gap:6px;align-items:center}
+.err .ic{width:14px;height:14px}
+.fa{display:flex;justify-content:flex-end;gap:8px;padding-top:14px;border-top:1px solid var(--border)}
+.kb{font-family:var(--font-mono);font-size:.6875rem;padding:1px 5px;border:1px solid var(--border);border-radius:4px;color:var(--foreground)}
+.lg{height:100%;display:flex;flex-direction:column}
+.lg .bar{height:52px}
+.lg .bd{padding:32px 28px;flex:1}
+.lg h3{margin:0;font-size:1.25rem;font-weight:600;letter-spacing:-0.02em}
+.lg .sub{margin:4px 0 18px;color:var(--muted-foreground);font-size:.875rem}
+.vf{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.vf label{font-weight:500;font-size:.8125rem}
+.vf .in{height:36px}
+.alert{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--destructive);border-left-width:3px;border-radius:var(--radius);padding:8px 10px;font-size:.8125rem;margin-bottom:14px}
+.alert .ic{color:var(--destructive);margin-top:1px}
+.lg .ft{padding:14px 28px;border-top:1px solid var(--border);font-size:.8125rem;color:var(--muted-foreground)}
+.lg .ft a{color:var(--foreground);font-weight:600}
+.scrim{position:absolute;inset:0;background:rgb(0 0 0 / 0.1);display:grid;place-items:center;padding:20px}
+.dlg{width:100%;background:var(--background);border-radius:var(--radius);box-shadow:0 0 0 1px var(--border)}
+.dlg .bd{padding:16px 18px}
+.dlg h3{margin:0 0 6px;font-size:1rem;font-weight:600}
+.dlg p{margin:0;color:var(--muted-foreground);font-size:.875rem}
+.dlg footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--border);background:var(--sidebar)}
+.ghost{position:absolute;inset:0}
+.ghost i{display:block;height:34px;border-bottom:1px solid var(--border)}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+</svg>
+<main class="board">
+  <header class="intro">
+    <div>
+      <p class="kicker">Direction 03</p>
+      <h1>Dense split-view workspace</h1>
+      <p class="trade">Built for repeat catalog work: a dark compact bar, 20 rows per screen with monospace numbers, and a detail/edit panel beside the table so reviewing and editing never leave the list. Cost: denser, smaller type (13 px) and more states to build (selection in URL, panel sheet below 1280 px); weaker first impression for casual users.</p>
+    </div>
+    <aside class="tokens" aria-labelledby="tok-h"><h2 id="tok-h">Token changes vs design/system.md</h2><ul><li>Color: <code>--primary</code> → teal <code>oklch(0.511 0.096 186.391)</code> (Tailwind teal-700); hover teal-800 <code>oklch(0.437 0.078 188.216)</code>; selected row <code>--primary-soft</code> teal-50 <code>oklch(0.984 0.014 180.72)</code>.</li>
+<li>Chrome bar reuses <code>oklch(0.205 0 0)</code> (light <code>--primary</code>) with <code>oklch(0.708 0 0)</code> inactive text.</li>
+<li>New status pair (proposal): <code>--warn</code> amber-700 <code>oklch(0.555 0.163 48.998)</code> on amber-50 <code>oklch(0.987 0.022 95.277)</code> for “Low”.</li>
+<li>Radius: <code>--radius</code> 0.625rem → 0.375rem. Density: rows 34 px, body 13 px; numbers in <code>--font-mono</code>.</li>
+<li>Focus: 2 px outline in teal. Destructive: outlined button, solid in the confirm.</li></ul></aside>
+  </header>
+  <section class="row1" aria-label="Products list, desktop and mobile">
+    <div>
+      <figure>
+        <figcaption><b>Products list · desktop</b> 1280 px viewport, shown at 75%</figcaption>
+        <div class="vp-desk"><div class="app">
+  <header class="bar"><a class="brand" href="#"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-box"/></svg>PocNet</a><nav class="tabs" aria-label="Main (desktop)"><a href="#" aria-current="page">Products</a><a href="#">Profile</a></nav><span class="who">catalog.admin@example.com</span><button class="lo" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-logout"/></svg>Log out</button></header>
+  <div class="tool"><h2>Products</h2><span class="count" aria-label="248 products">248</span><span class="sp"></span>
+    <label>Rows per page <select><option>10</option><option selected>20</option><option>50</option><option>100</option></select></label>
+    <span class="range" aria-live="polite">1–20 of 248</span>
+    <nav aria-label="Pagination (desktop)" style="display:flex;gap:4px"><button class="btn outline sq" type="button" aria-label="Previous page" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-left"/></svg></button><a class="btn outline sq" href="#" aria-label="Next page"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-right"/></svg></a></nav>
+    <a class="btn" href="#"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>New product</a></div>
+  <div class="split">
+    <div class="tw"><table><caption class="sr-only">Products, page 1 of 13. Selected: Standing Desk Frame, Dual Motor</caption>
+      <thead><tr><th scope="col">Name</th><th scope="col" class="r">Price</th><th scope="col" class="r">Stock</th><th scope="col">Created</th><th scope="col">Updated</th></tr></thead>
+      <tbody><tr><td class="nm"><a href="#">Ergonomic Mesh Office Chair</a></td><td class="r mono">$289.00</td><td class="r"><span class="mono">42</span></td><td class="dt"><time datetime="2025-06-02">Jun 2, 2025</time></td><td class="dt">Jun 3, 2025</td></tr><tr><td class="nm"><a href="#" class="is-focus">27″ 4K USB-C Monitor</a></td><td class="r mono">$449.99</td><td class="r"><span class="mono">18</span></td><td class="dt"><time datetime="2025-05-28">May 28, 2025</time></td><td class="dt"><span aria-label="Never updated">—</span></td></tr><tr><td class="nm"><a href="#">Mechanical Keyboard, TKL Brown Switches</a></td><td class="r mono">$119.00</td><td class="r"><span class="chip out">Out</span><span class="mono">0</span></td><td class="dt"><time datetime="2025-05-21">May 21, 2025</time></td><td class="dt">Jun 1, 2025</td></tr><tr><td class="nm"><a href="#">Wireless Noise-Cancelling Headphones</a></td><td class="r mono">$229.50</td><td class="r"><span class="mono">65</span></td><td class="dt"><time datetime="2025-05-19">May 19, 2025</time></td><td class="dt"><span aria-label="Never updated">—</span></td></tr><tr class="sel"><td class="nm"><a href="#" aria-current="true">Standing Desk Frame, Dual Motor</a></td><td class="r mono">$529.00</td><td class="r"><span class="chip low">Low</span><span class="mono">7</span></td><td class="dt"><time datetime="2025-05-12">May 12, 2025</time></td><td class="dt">Jun 3, 2025</td></tr><tr><td class="nm"><a href="#">USB-C Docking Station, 12-in-1</a></td><td class="r mono">$189.90</td><td class="r"><span class="mono">134</span></td><td class="dt"><time datetime="2025-05-06">May 6, 2025</time></td><td class="dt"><span aria-label="Never updated">—</span></td></tr><tr><td class="nm"><a href="#">Laptop Stand, Aluminium</a></td><td class="r mono">$49.95</td><td class="r"><span class="mono">212</span></td><td class="dt"><time datetime="2025-04-30">Apr 30, 2025</time></td><td class="dt"><span aria-label="Never updated">—</span></td></tr><tr><td class="nm"><a href="#">1080p Webcam with Privacy Shutter</a></td><td class="r mono">$79.00</td><td class="r"><span class="chip low">Low</span><span class="mono">3</span></td><td class="dt"><time datetime="2025-04-22">Apr 22, 2025</time></td><td class="dt">May 2, 2025</td></tr><tr><td class="nm"><a href="#">Cable Management Tray</a></td><td class="r mono">$24.99</td><td class="r"><span class="chip out">Out</span><span class="mono">0</span></td><td class="dt"><time datetime="2025-04-15">Apr 15, 2025</time></td><td class="dt"><span aria-label="Never updated">—</span></td></tr><tr><td class="nm"><a href="#">LED Desk Lamp with Wireless Charger</a></td><td class="r mono">$64.00</td><td class="r"><span class="mono">88</span></td><td class="dt"><time datetime="2025-04-09">Apr 9, 2025</time></td><td class="dt"><span aria-label="Never updated">—</span></td></tr><tr><td class="nm"><a href="#">Monitor Arm, Dual, Gas Spring</a></td><td class="r mono">$139.00</td><td class="r"><span class="mono">26</span></td><td class="dt"><time datetime="2025-04-03">Apr 3, 2025</time></td><td class="dt"><span aria-label="Never updated">—</span></td></tr><tr><td class="nm"><a href="#">Wireless Ergonomic Mouse</a></td><td class="r mono">$59.99</td><td class="r"><span class="mono">97</span></td><td class="dt"><time datetime="2025-03-28">Mar 28, 2025</time></td><td class="dt"><span aria-label="Never updated">—</span></td></tr><tr><td class="nm"><a href="#">Desk Mat, Felt, 90 × 40 cm</a></td><td class="r mono">$29.50</td><td class="r"><span class="mono">310</span></td><td class="dt"><time datetime="2025-03-21">Mar 21, 2025</time></td><td class="dt"><span aria-label="Never updated">—</span></td></tr><tr><td class="nm"><a href="#">Thunderbolt 4 Cable, 2 m</a></td><td class="r mono">$44.00</td><td class="r"><span class="chip out">Out</span><span class="mono">0</span></td><td class="dt"><time datetime="2025-03-17">Mar 17, 2025</time></td><td class="dt">Apr 8, 2025</td></tr><tr><td class="nm"><a href="#">Portable SSD, 2 TB, USB 3.2</a></td><td class="r mono">$169.00</td><td class="r"><span class="mono">51</span></td><td class="dt"><time datetime="2025-03-11">Mar 11, 2025</time></td><td class="dt"><span aria-label="Never updated">—</span></td></tr><tr><td class="nm"><a href="#">Footrest, Adjustable Tilt</a></td><td class="r mono">$39.90</td><td class="r"><span class="chip low">Low</span><span class="mono">9</span></td><td class="dt"><time datetime="2025-03-04">Mar 4, 2025</time></td><td class="dt"><span aria-label="Never updated">—</span></td></tr><tr><td class="nm"><a href="#">Conference Speakerphone</a></td><td class="r mono">$249.00</td><td class="r"><span class="mono">14</span></td><td class="dt"><time datetime="2025-02-26">Feb 26, 2025</time></td><td class="dt"><span aria-label="Never updated">—</span></td></tr><tr><td class="nm"><a href="#">Whiteboard, Magnetic, 120 × 90 cm</a></td><td class="r mono">$154.00</td><td class="r"><span class="chip low">Low</span><span class="mono">6</span></td><td class="dt"><time datetime="2025-02-19">Feb 19, 2025</time></td><td class="dt"><span aria-label="Never updated">—</span></td></tr><tr><td class="nm"><a href="#">Surge Protector, 8 Outlets</a></td><td class="r mono">$34.95</td><td class="r"><span class="mono">143</span></td><td class="dt"><time datetime="2025-02-12">Feb 12, 2025</time></td><td class="dt"><span aria-label="Never updated">—</span></td></tr><tr><td class="nm"><a href="#">Document Shredder, Cross-Cut</a></td><td class="r mono">$189.00</td><td class="r"><span class="mono">11</span></td><td class="dt"><time datetime="2025-02-05">Feb 5, 2025</time></td><td class="dt"><span aria-label="Never updated">—</span></td></tr></tbody></table></div>
+    <aside class="detail" aria-labelledby="d3h">
+      <div><p class="lbl">Selected product</p><h3 id="d3h">Standing Desk Frame, Dual Motor</h3></div>
+      <p class="desc">Height 62–127 cm, three memory presets, anti-collision</p>
+      <dl><dt>Price</dt><dd class="mono" style="font-size:.875rem">$529.00</dd><dt>Stock</dt><dd><span class="chip low">Low</span><span class="mono">7 units</span></dd><dt>Created</dt><dd>May 12, 2025, 9:41 AM</dd><dt>Updated</dt><dd>Jun 3, 2025, 2:15 PM</dd><dt>ID</dt><dd class="mono" style="font-weight:400">9b2f4c1e-5d7a-4e83-b0c6-2f8a1d3e7c54</dd></dl>
+      <div class="acts"><a class="btn" href="#"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pencil"/></svg>Edit</a><button class="btn danger" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg>Delete</button><a class="btn outline" href="#" style="margin-left:auto"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-external"/></svg>Open page</a></div>
+      <p class="proposal"><strong>Proposal:</strong> “Low” marks stock ≤ 10. The API has no low-stock rule; threshold needs a product decision. Out-of-stock (0) exists today.</p>
+    </aside>
+  </div>
+</div></div>
+      </figure>
+      <section class="notes" aria-labelledby="notes-h"><h2 id="notes-h">Responsive behaviour</h2><p><strong>≥ 1280 px:</strong> table + 400 px detail panel; selecting a row updates the panel and the URL (<code>?selected=</code>) so Back and sharing work. Edit/Delete happen in the panel.</p>
+<p><strong>1024–1279 px:</strong> panel becomes an overlay sheet from the right (focus moves in, Esc closes and returns focus to the row).</p>
+<p><strong>768–1023 px:</strong> table only, Updated column hidden; row opens the existing detail page.</p>
+<p><strong>&lt; 768 px:</strong> two-line rows (name + price, stock + date), tabs under a dark bar, pager in a sticky toolbar; 44 px targets; row opens the detail page.</p></section>
+    </div>
+    <figure>
+      <figcaption><b>Products list · mobile</b> 390 px</figcaption>
+      <div class="vp-mob"><div class="m">
+  <header class="bar"><a class="brand" href="#"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-box"/></svg>PocNet</a><a class="btn" href="#"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>New</a><button class="menu" type="button" aria-label="Account menu for catalog.admin@example.com" aria-haspopup="menu"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-user"/></svg></button></header>
+  <nav class="m-tabs" aria-label="Main (mobile)"><a href="#" aria-current="page">Products</a><a href="#">Profile</a></nav>
+  <div class="m-tool"><h2>Products</h2><span class="range">1–20 of 248</span><span class="sp"></span><nav aria-label="Pagination (mobile)" style="display:flex;gap:4px"><button class="btn outline" type="button" aria-label="Previous page" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-left"/></svg></button><a class="btn outline" href="#" aria-label="Next page"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-right"/></svg></a></nav></div>
+  <ul class="m-rows" aria-label="Products"><li><a href="#"><span class="n">Ergonomic Mesh Office Chair</span><span class="p mono">$289.00</span><span class="s">42 in stock</span><span class="s p"><time datetime="2025-06-02">Jun 2, 2025</time></span></a></li><li><a href="#"><span class="n">27″ 4K USB-C Monitor</span><span class="p mono">$449.99</span><span class="s">18 in stock</span><span class="s p"><time datetime="2025-05-28">May 28, 2025</time></span></a></li><li><a href="#"><span class="n">Mechanical Keyboard, TKL Brown Switches</span><span class="p mono">$119.00</span><span class="s"><span class="chip out">Out of stock</span></span><span class="s p"><time datetime="2025-05-21">May 21, 2025</time></span></a></li><li><a href="#"><span class="n">Wireless Noise-Cancelling Headphones</span><span class="p mono">$229.50</span><span class="s">65 in stock</span><span class="s p"><time datetime="2025-05-19">May 19, 2025</time></span></a></li><li><a href="#"><span class="n">Standing Desk Frame, Dual Motor</span><span class="p mono">$529.00</span><span class="s"><span class="chip low">Low</span>7 in stock</span><span class="s p"><time datetime="2025-05-12">May 12, 2025</time></span></a></li><li><a href="#"><span class="n">USB-C Docking Station, 12-in-1</span><span class="p mono">$189.90</span><span class="s">134 in stock</span><span class="s p"><time datetime="2025-05-06">May 6, 2025</time></span></a></li><li><a href="#"><span class="n">Laptop Stand, Aluminium</span><span class="p mono">$49.95</span><span class="s">212 in stock</span><span class="s p"><time datetime="2025-04-30">Apr 30, 2025</time></span></a></li><li><a href="#"><span class="n">1080p Webcam with Privacy Shutter</span><span class="p mono">$79.00</span><span class="s"><span class="chip low">Low</span>3 in stock</span><span class="s p"><time datetime="2025-04-22">Apr 22, 2025</time></span></a></li><li><a href="#"><span class="n">Cable Management Tray</span><span class="p mono">$24.99</span><span class="s"><span class="chip out">Out of stock</span></span><span class="s p"><time datetime="2025-04-15">Apr 15, 2025</time></span></a></li><li><a href="#"><span class="n">LED Desk Lamp with Wireless Charger</span><span class="p mono">$64.00</span><span class="s">88 in stock</span><span class="s p"><time datetime="2025-04-09">Apr 9, 2025</time></span></a></li><li><a href="#"><span class="n">Monitor Arm, Dual, Gas Spring</span><span class="p mono">$139.00</span><span class="s">26 in stock</span><span class="s p"><time datetime="2025-04-03">Apr 3, 2025</time></span></a></li></ul>
+</div></div>
+    </figure>
+  </section>
+  <section class="row2" aria-label="Form, login and delete confirmation">
+    <figure class="r2a"><figcaption><b>Edit product</b> in the detail panel, with a validation error</figcaption><div class="panel"><div class="p-bg"><div class="ep">
+  <p class="lbl">Editing in panel</p><h3 id="f3">Standing Desk Frame, Dual Motor</h3>
+  <form aria-labelledby="f3" novalidate>
+    <div class="hf"><label for="f3n">Name</label><div><input class="in" id="f3n" value="Standing Desk Frame, Dual Motor"></div></div>
+    <div class="hf"><label for="f3d">Description</label><div><textarea class="in" id="f3d" aria-describedby="f3dh">Height 62–127 cm, three memory presets, anti-collision</textarea><p class="help" id="f3dh">Optional · 52 / 2,000 characters</p></div></div>
+    <div class="hf"><label for="f3p">Price (USD)</label><div><input class="in mono" id="f3p" value="529.005" inputmode="decimal" aria-invalid="true" aria-describedby="f3pe"><p class="err" id="f3pe"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg>Price can have at most 2 decimal places.</p></div></div>
+    <div class="hf"><label for="f3s">Stock</label><div><input class="in mono" id="f3s" value="7" inputmode="numeric" aria-describedby="f3sh"><p class="help" id="f3sh">Units available.</p></div></div>
+    <div class="fa"><span class="help" style="margin:0 auto 0 0;align-self:center"><span class="kb">Esc</span> cancel · <span class="kb">Ctrl</span>+<span class="kb">Enter</span> save</span><a class="btn outline" href="#">Cancel</a><button class="btn" type="submit">Save changes</button></div>
+  </form></div></div></div></figure>
+    <figure class="r2b"><figcaption><b>Log in</b> server error + keyboard focus</figcaption><div class="panel"><div class="p-bg lg">
+  <div class="bar"><span class="brand"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-box"/></svg>PocNet</span></div>
+  <form class="bd" aria-labelledby="l3" novalidate>
+    <h3 id="l3">Log in</h3><p class="sub">Enter your email and password to access your account.</p>
+    <div class="alert" role="alert"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg><span>Invalid email or password.</span></div>
+    <div class="vf"><label for="l3e">Email</label><input class="in is-focus" id="l3e" type="email" value="catalog.admin@example.com" autocomplete="email"></div>
+    <div class="vf"><label for="l3p">Password</label><input class="in" id="l3p" type="password" value="Sample-pass1" autocomplete="current-password"></div>
+    <button class="btn" type="submit" style="width:100%;height:36px">Log in</button>
+  </form>
+  <div class="ft">Don't have an account? <a href="#">Create one</a></div>
+</div></div></figure>
+    <figure class="r2c"><figcaption><b>Delete confirmation</b></figcaption><div class="panel"><div class="p-bg" style="position:relative"><div class="ghost" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="scrim"><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dg3" aria-describedby="dg3d">
+  <div class="bd"><h3 id="dg3">Delete product?</h3><p id="dg3d">“Cable Management Tray” will be permanently deleted. This action cannot be undone.</p></div>
+  <footer><button class="btn outline" type="button">Cancel</button><button class="btn solid-danger" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg>Delete product</button></footer>
+</div></div></div></div></figure>
+  </section>
+</main>
+</body>
+</html>

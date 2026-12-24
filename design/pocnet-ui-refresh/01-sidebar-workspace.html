@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Sidebar workspace · PocNet UI refresh</title>
+<style>
+:root{
+--background:oklch(1 0 0);--foreground:oklch(0.145 0 0);--card:oklch(1 0 0);--muted:oklch(0.97 0 0);--muted-foreground:oklch(0.556 0 0);
+--secondary:oklch(0.97 0 0);--secondary-foreground:oklch(0.205 0 0);--border:oklch(0.922 0 0);--input:oklch(0.922 0 0);
+--destructive:oklch(0.577 0.245 27.325);--sidebar:oklch(0.985 0 0);--chart-3:oklch(0.439 0 0);
+--board:oklch(0.97 0 0);--board-text:oklch(0.439 0 0);
+--font-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue','Noto Sans',Arial,sans-serif;
+--font-mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;
+--primary:oklch(0.205 0 0);--primary-foreground:oklch(0.985 0 0);--focus:oklch(0.205 0 0);--radius:0.625rem;--shadow-xs:0 1px 2px 0 rgb(0 0 0 / 0.05);}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{width:1440px;height:1816px;overflow:hidden;background:var(--board);color:var(--foreground);font:14px/1.43 var(--font-sans);-webkit-font-smoothing:antialiased}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.board{padding:32px}
+.intro{height:184px;display:grid;grid-template-columns:1fr 560px;gap:32px;align-items:start}
+.intro h1{margin:0;font-size:1.5rem;line-height:2rem;font-weight:600;letter-spacing:-0.025em}
+.intro .kicker{margin:0 0 4px;font-size:.75rem;font-weight:500;color:var(--board-text);letter-spacing:.02em;text-transform:uppercase}
+.intro .trade{margin:6px 0 0;color:var(--board-text);max-width:68ch}
+.tokens{background:var(--background);border-radius:10px;box-shadow:0 0 0 1px var(--border);padding:10px 14px;font-size:.75rem;line-height:1.1rem}
+.tokens h2{margin:0 0 4px;font-size:.75rem;font-weight:600}
+.tokens ul{margin:0;padding-left:16px}
+.tokens code{font-family:var(--font-mono);font-size:.7rem}
+.row1{display:flex;gap:26px;margin-top:24px;height:876px}
+.row2{display:flex;gap:28px;margin-top:32px;height:632px}
+figure{margin:0}
+figcaption{height:24px;margin-bottom:8px;display:flex;align-items:center;gap:8px;font-size:.75rem;font-weight:500;color:var(--board-text)}
+figcaption b{color:var(--foreground);font-weight:600}
+.vp-desk{width:960px;height:633px;overflow:hidden;border-radius:12px;background:var(--background);box-shadow:0 0 0 1px var(--border),0 4px 6px -1px rgb(0 0 0 / 0.1),0 2px 4px -2px rgb(0 0 0 / 0.1);position:relative}
+.vp-desk>.app{width:1280px;height:844px;transform:scale(.75);transform-origin:0 0}
+.vp-mob{width:390px;height:844px;overflow:hidden;border-radius:32px;background:var(--background);box-shadow:0 0 0 8px var(--foreground),0 4px 6px -1px rgb(0 0 0 / 0.1);position:relative}
+.notes{margin-top:16px;height:195px;background:var(--background);border-radius:12px;box-shadow:0 0 0 1px var(--border);padding:14px 18px;font-size:.8125rem;display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;align-content:start}
+.notes h2{grid-column:1/-1;margin:0 0 4px;font-size:.875rem;font-weight:600}
+.notes p{margin:0}
+.notes strong{font-weight:600}
+.r2a{width:560px}.r2b,.r2c{width:380px}
+.panel{height:600px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--border);position:relative}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.is-focus{outline:2px solid var(--focus);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion: no-preference){
+  a,button,.hover-t{transition:background-color 150ms cubic-bezier(0.4,0,0.2,1),color 150ms cubic-bezier(0.4,0,0.2,1),box-shadow 150ms cubic-bezier(0.4,0,0.2,1)}
+}
+
+
+.app{display:flex;background:color-mix(in oklch,var(--muted) 30%,var(--background));font-size:14px}
+.sb{width:240px;flex:none;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 12px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:-0.025em;font-size:1rem;padding:6px 8px 18px;color:var(--foreground);text-decoration:none}
+.brand .ic{width:20px;height:20px}
+.sb-label{font-size:.75rem;font-weight:500;color:var(--muted-foreground);padding:0 8px 6px;margin:0}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:8px;color:var(--foreground);text-decoration:none;font-weight:500}
+.nav a:hover{background:var(--muted)}
+.nav a[aria-current=page]{background:var(--primary);color:var(--primary-foreground)}
+.nav .count{margin-left:auto;font-size:.75rem;font-variant-numeric:tabular-nums}
+.sb-user{margin-top:auto;display:flex;align-items:center;gap:10px;padding:10px 8px;border-top:1px solid var(--border)}
+.avatar{width:32px;height:32px;border-radius:999px;background:var(--primary);color:var(--primary-foreground);display:grid;place-items:center;font-size:.75rem;font-weight:600;flex:none}
+.sb-user .who{min-width:0;flex:1}.sb-user .who b{display:block;font-weight:500;font-size:.8125rem}.sb-user .who span{display:block;font-size:.75rem;color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{width:32px;height:32px;display:inline-grid;place-items:center;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--foreground);cursor:pointer}
+.icon-btn:hover{background:var(--muted)}
+.content{flex:1;min-width:0;padding:32px 40px}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
+.ph h2{margin:0;font-size:1.875rem;line-height:2.25rem;font-weight:600;letter-spacing:-0.025em}
+.ph p{margin:4px 0 0;color:var(--muted-foreground)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:var(--radius);border:1px solid transparent;font:500 .875rem/1 var(--font-sans);cursor:pointer;text-decoration:none;background:var(--primary);color:var(--primary-foreground)}
+.btn:hover{background:oklch(0.269 0 0)}
+.btn.outline{background:var(--background);color:var(--foreground);border-color:var(--border)}
+.btn.outline:hover{background:var(--muted)}
+.btn.destructive{background:var(--destructive);color:oklch(0.985 0 0)}
+.btn:disabled{opacity:.5;cursor:default}
+.card{background:var(--card);border-radius:calc(var(--radius) * 1.4);box-shadow:0 0 0 1px color-mix(in oklch,var(--foreground) 10%,transparent),var(--shadow-xs);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead th{height:40px;padding:0 12px;text-align:left;font-weight:500;font-size:.8125rem;color:var(--muted-foreground);background:var(--sidebar);border-bottom:1px solid var(--border)}
+th.r,td.r{text-align:right}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:hover{background:color-mix(in oklch,var(--muted) 50%,transparent)}
+td.name{max-width:0;width:46%}
+td.name a{display:block;font-weight:500;color:var(--foreground);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+td.name a:hover{text-decoration:underline;text-underline-offset:4px}
+td.name span{display:block;font-size:.75rem;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+td.date{color:var(--muted-foreground);white-space:nowrap}
+.badge{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:var(--secondary);color:var(--secondary-foreground);font-size:.75rem;font-weight:500;white-space:nowrap}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;color:var(--muted-foreground);font-size:.8125rem}
+.pager .ctl{display:flex;align-items:center;gap:16px}
+select{height:32px;border:1px solid var(--input);border-radius:8px;background:var(--background);color:var(--foreground);padding:0 8px;font:inherit}
+.pg{display:flex;gap:4px}
+/* mobile */
+.m{height:100%;display:flex;flex-direction:column;background:color-mix(in oklch,var(--muted) 30%,var(--background))}
+.m-top{height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 8px;background:var(--background);border-bottom:1px solid var(--border)}
+.m-top .icon-btn{width:44px;height:44px}
+.m-top .brand{padding:0;font-size:1rem}
+.m-top .avatar-btn{margin-left:auto;width:44px;height:44px;display:grid;place-items:center;border:0;background:transparent;border-radius:999px;cursor:pointer}
+.m-body{padding:20px 16px;display:flex;flex-direction:column;gap:16px}
+.m-body h2{margin:0;font-size:1.5rem;line-height:2rem;font-weight:600;letter-spacing:-0.025em}
+.m-body .sub{margin:2px 0 0;color:var(--muted-foreground)}
+.m-body .btn{height:44px;width:100%}
+.m-list{list-style:none;margin:0;padding:0}
+.m-list li+li{border-top:1px solid var(--border)}
+.m-list a{display:flex;align-items:center;gap:10px;padding:12px 14px;color:var(--foreground);text-decoration:none;min-height:64px}
+.m-list .t{flex:1;min-width:0}
+.m-list .l1{display:flex;justify-content:space-between;gap:10px;font-weight:500}
+.m-list .l1 span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m-list .l2{display:flex;justify-content:space-between;gap:10px;font-size:.8125rem;color:var(--muted-foreground);margin-top:2px}
+.m-list .ic{color:var(--muted-foreground)}
+.m-pager{display:flex;align-items:center;justify-content:space-between;color:var(--muted-foreground);font-size:.8125rem}
+.m-pager .btn{width:44px;height:44px;padding:0}
+/* row 2 */
+.p-bg{height:100%;background:color-mix(in oklch,var(--muted) 30%,var(--background));padding:28px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.field label{font-weight:500;font-size:.875rem}
+.in{height:36px;width:100%;border:1px solid var(--input);border-radius:var(--radius);padding:0 10px;font:14px var(--font-sans);background:var(--background);color:var(--foreground)}
+textarea.in{height:76px;padding:8px 10px;resize:none;line-height:1.43}
+.in[aria-invalid=true]{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklch,var(--destructive) 20%,transparent)}
+.help{margin:0;font-size:.8125rem;color:var(--muted-foreground)}
+.err{margin:0;font-size:.8125rem;color:var(--destructive);display:flex;gap:6px;align-items:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;padding-top:16px;border-top:1px solid var(--border)}
+.form-card{padding:20px}
+.form-card h3{margin:0 0 2px;font-size:1.125rem;font-weight:600}
+.form-card .sub{margin:0 0 18px;color:var(--muted-foreground);font-size:.8125rem}
+.login{max-width:324px;margin:24px auto 0}
+.login .hd{padding:20px 20px 0}.login .bd{padding:16px 20px 20px}
+.login h3{margin:0;font-size:1.25rem;font-weight:600;letter-spacing:-0.025em}
+.login .hd p{margin:4px 0 0;color:var(--muted-foreground);font-size:.875rem}
+.login .ft{padding:14px 20px;border-top:1px solid var(--border);background:var(--sidebar);text-align:center;font-size:.875rem;color:var(--muted-foreground)}
+.login .ft a{color:var(--foreground);font-weight:500}
+.alert{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--destructive);border-left-width:4px;background:var(--background);color:var(--foreground);border-radius:var(--radius);padding:8px 10px;font-size:.875rem;margin-bottom:16px}
+.alert .ic{color:var(--destructive);margin-top:2px}
+.brand-c{display:flex;justify-content:center;align-items:center;gap:8px;font-weight:600;letter-spacing:-0.025em;margin-bottom:4px}
+.scrim{position:absolute;inset:0;background:rgb(0 0 0 / 0.1);display:grid;place-items:center;padding:20px}
+.dlg{width:100%;background:var(--background);border-radius:calc(var(--radius) * 1.4);box-shadow:0 0 0 1px color-mix(in oklch,var(--foreground) 10%,transparent);overflow:hidden}
+.dlg .bd{padding:20px}
+.dlg h3{margin:0 0 6px;font-size:1rem;font-weight:600}
+.dlg p{margin:0;color:var(--muted-foreground)}
+.dlg footer{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--border);background:var(--sidebar)}
+.ghost-page{position:absolute;inset:0;padding:28px;opacity:.6}
+.ghost-page i{display:block;height:14px;border-radius:6px;background:var(--border);margin-bottom:12px}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+</svg>
+<main class="board">
+  <header class="intro">
+    <div>
+      <p class="kicker">Direction 01</p>
+      <h1>Sidebar workspace</h1>
+      <p class="trade">Classic admin shell: a persistent sidebar, one grouped table card and a stronger page title. Lowest risk and closest to the current shadcn look, with room for future modules — but it spends 240 px on only two destinations today and stays visually quiet.</p>
+    </div>
+    <aside class="tokens" aria-labelledby="tok-h"><h2 id="tok-h">Token changes vs design/system.md</h2><ul><li>Colors: none added; activates the existing <code>--sidebar-*</code> tokens (sidebar surface, active item = <code>--primary</code>).</li>
+<li>Focus: ring <code>--ring</code>/50 → 2 px outline in <code>--primary</code> (<code>oklch(0.205 0 0)</code>) for AA non-text contrast.</li>
+<li>Shadow: cards add <code>--shadow-xs</code> on top of the ring.</li>
+<li>Type: page title <code>text-2xl</code> → 1.875rem (desktop only).</li>
+<li>Destructive confirm: tinted → solid <code>--destructive</code> fill; form alert uses a destructive border instead of the /10 tint (tint text was ≈4.4:1).</li>
+<li>Controls: buttons/inputs <code>h-8</code> → 36 px; mobile targets 44 px.</li></ul></aside>
+  </header>
+  <section class="row1" aria-label="Products list, desktop and mobile">
+    <div>
+      <figure>
+        <figcaption><b>Products list · desktop</b> 1280 px viewport, shown at 75%</figcaption>
+        <div class="vp-desk"><div class="app">
+  <aside class="sb" aria-label="Sidebar">
+    <a class="brand" href="#"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-box"/></svg>PocNet</a>
+    <p class="sb-label">Catalog</p>
+    <nav class="nav" aria-label="Main (desktop)">
+      <a href="#" aria-current="page"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-grid"/></svg>Products<span class="count">248</span></a>
+      <a href="#"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-user"/></svg>Profile</a>
+    </nav>
+    <div class="sb-user"><span class="avatar" aria-hidden="true">CA</span><span class="who"><b>Signed in</b><span>catalog.admin@example.com</span></span><button class="icon-btn" type="button" aria-label="Log out"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-logout"/></svg></button></div>
+  </aside>
+  <div class="content">
+    <div class="ph"><div><h2>Products</h2><p>Browse and manage the product catalog.</p></div><a class="btn" href="#"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>New product</a></div>
+    <div class="card">
+      <table>
+        <caption class="sr-only">Products, page 1 of 25</caption>
+        <thead><tr><th scope="col" style="padding-left:16px">Name</th><th scope="col" class="r">Price</th><th scope="col" class="r">Stock</th><th scope="col" class="r">Created</th><th scope="col" class="r"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody><tr><td class="name"><a href="#" class="is-focus">Ergonomic Mesh Office Chair</a><span>Breathable mesh back, adjustable lumbar support and 4D armrests</span></td><td class="r num">$289.00</td><td class="r"><span class="num">42</span></td><td class="r date"><time datetime="2025-06-02">Jun 2, 2025</time></td><td class="r" style="width:56px"><a class="icon-btn" href="#" aria-label="Edit Ergonomic Mesh Office Chair"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pencil"/></svg></a></td></tr><tr class="hover"><td class="name"><a href="#">27″ 4K USB-C Monitor</a><span>IPS panel, 65 W power delivery, height-adjustable stand</span></td><td class="r num">$449.99</td><td class="r"><span class="num">18</span></td><td class="r date"><time datetime="2025-05-28">May 28, 2025</time></td><td class="r" style="width:56px"><a class="icon-btn" href="#" aria-label="Edit 27″ 4K USB-C Monitor"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pencil"/></svg></a></td></tr><tr><td class="name"><a href="#">Mechanical Keyboard, TKL Brown Switches</a><span>Hot-swappable switches, PBT double-shot keycaps</span></td><td class="r num">$119.00</td><td class="r"><span class="badge">Out of stock</span></td><td class="r date"><time datetime="2025-05-21">May 21, 2025</time></td><td class="r" style="width:56px"><a class="icon-btn" href="#" aria-label="Edit Mechanical Keyboard, TKL Brown Switches"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pencil"/></svg></a></td></tr><tr><td class="name"><a href="#">Wireless Noise-Cancelling Headphones</a><span>Up to 30 h battery, multipoint Bluetooth 5.3</span></td><td class="r num">$229.50</td><td class="r"><span class="num">65</span></td><td class="r date"><time datetime="2025-05-19">May 19, 2025</time></td><td class="r" style="width:56px"><a class="icon-btn" href="#" aria-label="Edit Wireless Noise-Cancelling Headphones"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pencil"/></svg></a></td></tr><tr><td class="name"><a href="#">Standing Desk Frame, Dual Motor</a><span>Height 62–127 cm, three memory presets, anti-collision</span></td><td class="r num">$529.00</td><td class="r"><span class="num">7</span></td><td class="r date"><time datetime="2025-05-12">May 12, 2025</time></td><td class="r" style="width:56px"><a class="icon-btn" href="#" aria-label="Edit Standing Desk Frame, Dual Motor"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pencil"/></svg></a></td></tr><tr><td class="name"><a href="#">USB-C Docking Station, 12-in-1</a><span>Dual HDMI, 2.5 GbE, 100 W pass-through charging</span></td><td class="r num">$189.90</td><td class="r"><span class="num">134</span></td><td class="r date"><time datetime="2025-05-06">May 6, 2025</time></td><td class="r" style="width:56px"><a class="icon-btn" href="#" aria-label="Edit USB-C Docking Station, 12-in-1"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pencil"/></svg></a></td></tr><tr><td class="name"><a href="#">Laptop Stand, Aluminium</a><span>Adjustable height, fits 10–17″ laptops</span></td><td class="r num">$49.95</td><td class="r"><span class="num">212</span></td><td class="r date"><time datetime="2025-04-30">Apr 30, 2025</time></td><td class="r" style="width:56px"><a class="icon-btn" href="#" aria-label="Edit Laptop Stand, Aluminium"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pencil"/></svg></a></td></tr><tr><td class="name"><a href="#">1080p Webcam with Privacy Shutter</a></td><td class="r num">$79.00</td><td class="r"><span class="num">3</span></td><td class="r date"><time datetime="2025-04-22">Apr 22, 2025</time></td><td class="r" style="width:56px"><a class="icon-btn" href="#" aria-label="Edit 1080p Webcam with Privacy Shutter"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pencil"/></svg></a></td></tr><tr><td class="name"><a href="#">Cable Management Tray</a><span>Under-desk steel tray, 60 cm</span></td><td class="r num">$24.99</td><td class="r"><span class="badge">Out of stock</span></td><td class="r date"><time datetime="2025-04-15">Apr 15, 2025</time></td><td class="r" style="width:56px"><a class="icon-btn" href="#" aria-label="Edit Cable Management Tray"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pencil"/></svg></a></td></tr><tr><td class="name"><a href="#">LED Desk Lamp with Wireless Charger</a><span>Five colour temperatures, Qi charging pad</span></td><td class="r num">$64.00</td><td class="r"><span class="num">88</span></td><td class="r date"><time datetime="2025-04-09">Apr 9, 2025</time></td><td class="r" style="width:56px"><a class="icon-btn" href="#" aria-label="Edit LED Desk Lamp with Wireless Charger"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pencil"/></svg></a></td></tr></tbody>
+      </table>
+      <nav class="pager" aria-label="Pagination (desktop)"><p style="margin:0" aria-live="polite">Showing 1–10 of 248 products</p><div class="ctl"><label>Rows per page <select><option>10</option><option>20</option><option>50</option><option>100</option></select></label><span class="num">Page 1 of 25</span><span class="pg"><button class="btn outline" style="width:32px;height:32px;padding:0" type="button" aria-label="Previous page" disabled><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-left"/></svg></button><a class="btn outline" style="width:32px;height:32px;padding:0" href="#" aria-label="Next page"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-right"/></svg></a></span></div></nav>
+    </div>
+  </div>
+</div></div>
+      </figure>
+      <section class="notes" aria-labelledby="notes-h"><h2 id="notes-h">Responsive behaviour</h2><p><strong>≥ 1024 px:</strong> persistent 240 px sidebar (existing <code>--sidebar-*</code> tokens), table with Name, Price, Stock, Created and a labelled Edit action per row.</p>
+<p><strong>768–1023 px:</strong> sidebar collapses to the menu button; table keeps all columns, description line hidden.</p>
+<p><strong>&lt; 768 px:</strong> top bar with labelled menu button (drawer, focus moves in, Esc closes and returns focus) and account button; rows become one grouped list: name + price, then stock + date. Targets 44 px.</p>
+<p><strong>Unchanged:</strong> same routes, page header, pagination semantics (Rows per page, Page x of y), empty/error/loading states keep the current StateMessage pattern inside the card.</p></section>
+    </div>
+    <figure>
+      <figcaption><b>Products list · mobile</b> 390 px</figcaption>
+      <div class="vp-mob"><div class="m">
+  <header class="m-top"><button class="icon-btn" type="button" aria-label="Open navigation" aria-expanded="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg></button><a class="brand" href="#"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-box"/></svg>PocNet</a><button class="avatar-btn" type="button" aria-label="Account menu for catalog.admin@example.com"><span class="avatar" aria-hidden="true">CA</span></button></header>
+  <div class="m-body">
+    <div><h2>Products</h2><p class="sub">Browse and manage the product catalog.</p></div>
+    <a class="btn" href="#"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"/></svg>New product</a>
+    <ul class="m-list card" aria-label="Products"><li><a href="#"><span class="t"><span class="l1"><span>Ergonomic Mesh Office Chair</span><span class="num">$289.00</span></span><span class="l2"><span class="num">42 in stock</span><time datetime="2025-06-02">Jun 2, 2025</time></span></span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-right"/></svg></a></li><li><a href="#"><span class="t"><span class="l1"><span>27″ 4K USB-C Monitor</span><span class="num">$449.99</span></span><span class="l2"><span class="num">18 in stock</span><time datetime="2025-05-28">May 28, 2025</time></span></span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-right"/></svg></a></li><li><a href="#"><span class="t"><span class="l1"><span>Mechanical Keyboard, TKL Brown Switches</span><span class="num">$119.00</span></span><span class="l2"><span class="badge">Out of stock</span><time datetime="2025-05-21">May 21, 2025</time></span></span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-right"/></svg></a></li><li><a href="#"><span class="t"><span class="l1"><span>Wireless Noise-Cancelling Headphones</span><span class="num">$229.50</span></span><span class="l2"><span class="num">65 in stock</span><time datetime="2025-05-19">May 19, 2025</time></span></span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-right"/></svg></a></li><li><a href="#"><span class="t"><span class="l1"><span>Standing Desk Frame, Dual Motor</span><span class="num">$529.00</span></span><span class="l2"><span class="num">7 in stock</span><time datetime="2025-05-12">May 12, 2025</time></span></span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-right"/></svg></a></li><li><a href="#"><span class="t"><span class="l1"><span>USB-C Docking Station, 12-in-1</span><span class="num">$189.90</span></span><span class="l2"><span class="num">134 in stock</span><time datetime="2025-05-06">May 6, 2025</time></span></span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-right"/></svg></a></li></ul>
+    <nav class="m-pager" aria-label="Pagination (mobile)"><a class="btn outline" href="#" aria-label="Previous page" aria-disabled="true" style="opacity:.5"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-left"/></svg></a><span class="num">1–10 of 248 · Page 1 of 25</span><a class="btn outline" href="#" aria-label="Next page"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-right"/></svg></a></nav>
+  </div>
+</div></div>
+    </figure>
+  </section>
+  <section class="row2" aria-label="Form, login and delete confirmation">
+    <figure class="r2a"><figcaption><b>Edit product</b> compact, with a validation error</figcaption><div class="panel"><div class="p-bg"><div class="card form-card">
+  <h3 id="f1">Edit product</h3><p class="sub">Standing Desk Frame, Dual Motor · last updated Jun 3, 2025</p>
+  <form aria-labelledby="f1" novalidate>
+    <div class="field"><label for="f1n">Name</label><input class="in" id="f1n" value="Standing Desk Frame, Dual Motor"></div>
+    <div class="field"><label for="f1d">Description</label><textarea class="in" id="f1d" aria-describedby="f1dh">Height 62–127 cm, three memory presets, anti-collision</textarea><p class="help" id="f1dh">Optional. Up to 2,000 characters.</p></div>
+    <div class="two">
+      <div class="field"><label for="f1p">Price</label><input class="in num" id="f1p" value="529.005" inputmode="decimal" aria-invalid="true" aria-describedby="f1pe"><p class="err" id="f1pe"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg>Price can have at most 2 decimal places.</p></div>
+      <div class="field"><label for="f1s">Stock</label><input class="in num" id="f1s" value="7" inputmode="numeric" aria-describedby="f1sh"><p class="help" id="f1sh">Units available.</p></div>
+    </div>
+    <div class="actions"><a class="btn outline" href="#">Cancel</a><button class="btn" type="submit">Save changes</button></div>
+  </form></div></div></div></figure>
+    <figure class="r2b"><figcaption><b>Log in</b> server error + keyboard focus</figcaption><div class="panel"><div class="p-bg"><div class="brand-c"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-box"/></svg>PocNet</div><div class="card login">
+  <div class="hd"><h3 id="l1">Log in</h3><p>Enter your email and password to access your account.</p></div>
+  <form class="bd" aria-labelledby="l1" novalidate>
+    <div class="alert" role="alert"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg><span>Invalid email or password.</span></div>
+    <div class="field"><label for="l1e">Email</label><input class="in is-focus" id="l1e" type="email" value="catalog.admin@example.com" autocomplete="email"></div>
+    <div class="field"><label for="l1p">Password</label><input class="in" id="l1p" type="password" value="Sample-pass1" autocomplete="current-password"></div>
+    <button class="btn" type="submit" style="width:100%">Log in</button>
+  </form>
+  <div class="ft">Don't have an account? <a href="#">Create one</a></div>
+</div></div></div></figure>
+    <figure class="r2c"><figcaption><b>Delete confirmation</b></figcaption><div class="panel"><div class="p-bg" style="position:relative"><div class="ghost-page" aria-hidden="true"><i style="width:60%"></i><i style="width:85%"></i><i style="width:70%"></i><i style="width:40%"></i></div>
+<div class="scrim"><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dg1" aria-describedby="dg1d">
+  <div class="bd"><h3 id="dg1">Delete product?</h3><p id="dg1d">“Cable Management Tray” will be permanently deleted. This action cannot be undone.</p></div>
+  <footer><button class="btn outline" type="button">Cancel</button><button class="btn destructive" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"/></svg>Delete product</button></footer>
+</div></div></div></div></figure>
+  </section>
+</main>
+</body>
+</html>

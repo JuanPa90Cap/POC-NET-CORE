@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>PocNet design system</title>
+<style>
+:root{
+  --background:oklch(1 0 0);--foreground:oklch(0.145 0 0);--card:oklch(1 0 0);--card-foreground:oklch(0.145 0 0);
+  --popover:oklch(1 0 0);--popover-foreground:oklch(0.145 0 0);--primary:oklch(0.205 0 0);--primary-foreground:oklch(0.985 0 0);
+  --secondary:oklch(0.97 0 0);--secondary-foreground:oklch(0.205 0 0);--muted:oklch(0.97 0 0);--muted-foreground:oklch(0.556 0 0);
+  --accent:oklch(0.97 0 0);--accent-foreground:oklch(0.205 0 0);--destructive:oklch(0.577 0.245 27.325);--border:oklch(0.922 0 0);
+  --input:oklch(0.922 0 0);--ring:oklch(0.708 0 0);--chart-1:oklch(0.87 0 0);--chart-2:oklch(0.556 0 0);--chart-3:oklch(0.439 0 0);
+  --chart-4:oklch(0.371 0 0);--chart-5:oklch(0.269 0 0);--radius:0.625rem;--sidebar:oklch(0.985 0 0);--sidebar-foreground:oklch(0.145 0 0);
+  --sidebar-primary:oklch(0.205 0 0);--sidebar-primary-foreground:oklch(0.985 0 0);--sidebar-accent:oklch(0.97 0 0);
+  --sidebar-accent-foreground:oklch(0.205 0 0);--sidebar-border:oklch(0.922 0 0);--sidebar-ring:oklch(0.708 0 0);
+  --radius-sm:calc(var(--radius) * 0.6);--radius-md:calc(var(--radius) * 0.8);--radius-lg:var(--radius);--radius-xl:calc(var(--radius) * 1.4);
+  --radius-2xl:calc(var(--radius) * 1.8);--radius-3xl:calc(var(--radius) * 2.2);--radius-4xl:calc(var(--radius) * 2.6);
+  --font-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue','Noto Sans',Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'Liberation Mono','Courier New',monospace;
+  --shadow-xs:0 1px 2px 0 rgb(0 0 0 / 0.05);--shadow-sm:0 1px 3px 0 rgb(0 0 0 / 0.1),0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md:0 4px 6px -1px rgb(0 0 0 / 0.1),0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --ease:cubic-bezier(0.4,0,0.2,1);
+}
+*{box-sizing:border-box}
+body{margin:0;width:1440px;background:var(--background);color:var(--foreground);font:14px/1.43 var(--font-sans)}
+main{padding:40px 48px 56px}
+h1{font-size:1.5rem;line-height:2rem;font-weight:600;letter-spacing:-0.025em;margin:0}
+h2{font-size:1.125rem;font-weight:600;margin:40px 0 4px}
+.lead,.note{color:var(--muted-foreground);margin:4px 0 0}
+.note{font-size:.75rem;line-height:1rem}
+.grid{display:grid;gap:12px}
+.swatches{grid-template-columns:repeat(8,1fr);margin-top:16px}
+.sw{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;background:var(--card)}
+.sw i{display:block;height:56px;border-bottom:1px solid var(--border)}
+.sw b{display:block;font:500 .75rem/1rem var(--font-mono);padding:8px 8px 0;word-break:break-all}
+.sw span{display:block;font:.75rem/1rem var(--font-mono);color:var(--muted-foreground);padding:2px 8px 8px}
+.dark-row{background:oklch(0.145 0 0);color:oklch(0.985 0 0);padding:16px;border-radius:var(--radius-xl);margin-top:12px}
+.dark-row .sw{background:oklch(0.205 0 0);border-color:oklch(1 0 0 / 10%)}
+.dark-row .sw i{border-color:oklch(1 0 0 / 10%)}
+.dark-row .sw span{color:oklch(0.708 0 0)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+.type div{display:flex;align-items:baseline;gap:16px;padding:8px 0;border-bottom:1px solid var(--border)}
+.type code{width:200px;flex:none;font:.75rem/1rem var(--font-mono);color:var(--muted-foreground)}
+.space{display:flex;align-items:flex-end;gap:16px;margin-top:16px}
+.space div{text-align:center;font:.75rem/1rem var(--font-mono);color:var(--muted-foreground)}
+.space i{display:block;background:var(--primary);margin:0 auto 6px;height:24px}
+.radii{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap}
+.radii div{width:96px;text-align:center;font:.75rem/1rem var(--font-mono);color:var(--muted-foreground)}
+.radii i{display:block;width:72px;height:72px;margin:0 auto 6px;background:var(--muted);border:1px solid var(--border)}
+.shadows{display:flex;gap:24px;margin-top:16px}
+.shadows div{width:180px;height:88px;border-radius:var(--radius-xl);background:var(--card);display:grid;place-items:center;font:.75rem var(--font-mono)}
+.motion{display:flex;gap:24px;margin-top:16px;align-items:center}
+.motion button{transition:background-color 150ms var(--ease)}
+.pulse{width:240px;height:16px;border-radius:var(--radius-md);background:var(--muted);animation:pulse 2s cubic-bezier(0.4,0,0.6,1) infinite}
+@keyframes pulse{50%{opacity:.5}}
+.spin{width:16px;height:16px;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.pulse,.spin{animation:none}.motion button{transition:none}}
+/* components */
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:var(--radius-lg);border:1px solid transparent;font:500 .875rem/1 var(--font-sans);cursor:pointer;background:var(--primary);color:var(--primary-foreground)}
+.btn:hover{background:color-mix(in oklch,var(--primary) 80%,transparent)}
+.btn.outline{background:var(--background);color:var(--foreground);border-color:var(--border)}
+.btn.outline:hover,.btn.ghost:hover{background:var(--muted)}
+.btn.secondary{background:var(--secondary);color:var(--secondary-foreground)}
+.btn.ghost{background:transparent;color:var(--foreground)}
+.btn.destructive{background:color-mix(in oklch,var(--destructive) 10%,transparent);color:var(--destructive)}
+.btn.sm{height:28px;font-size:.8rem}.btn.lg{height:36px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,.input:focus-visible,.focus-demo{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklch,var(--ring) 50%,transparent)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.card{border-radius:var(--radius-xl);background:var(--card);box-shadow:0 0 0 1px color-mix(in oklch,var(--foreground) 10%,transparent);overflow:hidden}
+.card .hd{padding:16px 16px 0}.card .bd{padding:16px}.card .ft{padding:16px;border-top:1px solid var(--border);background:color-mix(in oklch,var(--muted) 50%,transparent);font-size:.875rem;color:var(--muted-foreground);text-align:center}
+.card h3{margin:0;font-size:1rem;font-weight:500}
+.field{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.field label{font-weight:500;font-size:.875rem;line-height:1}
+.input{height:32px;width:100%;border:1px solid var(--input);border-radius:var(--radius-lg);padding:4px 10px;font:.875rem var(--font-sans);background:transparent;color:var(--foreground)}
+.input[aria-invalid=true]{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklch,var(--destructive) 20%,transparent)}
+.help{font-size:.875rem;color:var(--muted-foreground);margin:0}
+.err{font-size:.875rem;color:var(--destructive);margin:0}
+.badge{display:inline-flex;align-items:center;height:20px;padding:2px 8px;border-radius:var(--radius-4xl);font:500 .75rem/1 var(--font-sans);border:1px solid transparent}
+.badge.default{background:var(--primary);color:var(--primary-foreground)}
+.badge.secondary{background:var(--secondary);color:var(--secondary-foreground)}
+.badge.destructive{background:color-mix(in oklch,var(--destructive) 10%,transparent);color:var(--destructive)}
+.badge.outline{border-color:var(--border)}
+table{width:100%;border-collapse:collapse;font-size:.875rem}
+th{height:40px;padding:0 8px;text-align:left;font-weight:500}
+td{padding:8px;border-top:1px solid var(--border)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover{background:color-mix(in oklch,var(--muted) 50%,transparent)}
+.muted{color:var(--muted-foreground)}
+a{color:inherit;font-weight:500;text-underline-offset:4px}
+a:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.dialog{width:384px;border-radius:var(--radius-xl);background:var(--popover);box-shadow:0 0 0 1px color-mix(in oklch,var(--foreground) 10%,transparent);padding:16px 16px 0}
+.dialog h3{margin:0 0 6px;font-size:1rem;font-weight:500}
+.dialog p{margin:0 0 16px;color:var(--muted-foreground)}
+.dialog footer{margin:0 -16px;padding:16px;border-top:1px solid var(--border);background:color-mix(in oklch,var(--muted) 50%,transparent);display:flex;justify-content:flex-end;gap:8px;border-radius:0 0 var(--radius-xl) var(--radius-xl)}
+.alert{display:flex;gap:8px;align-items:flex-start;border:1px solid color-mix(in oklch,var(--destructive) 30%,transparent);background:color-mix(in oklch,var(--destructive) 10%,transparent);color:var(--destructive);border-radius:var(--radius-lg);padding:8px 12px;font-size:.875rem;margin-bottom:20px}
+.comp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:32px;margin-top:16px;align-items:start}
+.obs{margin-top:12px;padding-left:18px}.obs li{margin:4px 0}
+svg{flex:none}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>PocNet design system</h1>
+    <p class="lead">Synced read-only from <code>frontend/src/index.css</code>, <code>frontend/components.json</code> (shadcn/ui radix-nova, neutral) and <code>frontend/src/components/ui/**</code>. Tailwind v4 defaults shown only where components rely on them.</p>
+    <p class="note">Project font is Geist Variable (self-hosted via @fontsource). This board renders with the system sans stack because artboards load no fonts.</p>
+  </header>
+
+  <section aria-labelledby="c-light">
+    <h2 id="c-light">Colors — light (:root)</h2>
+    <div class="grid swatches">
+      <div class="sw"><i style="background:var(--background)"></i><b>--background</b><span>oklch(1 0 0)</span></div>
+      <div class="sw"><i style="background:var(--foreground)"></i><b>--foreground</b><span>oklch(0.145 0 0)</span></div>
+      <div class="sw"><i style="background:var(--primary)"></i><b>--primary</b><span>oklch(0.205 0 0)</span></div>
+      <div class="sw"><i style="background:var(--primary-foreground)"></i><b>--primary-foreground</b><span>oklch(0.985 0 0)</span></div>
+      <div class="sw"><i style="background:var(--secondary)"></i><b>--secondary / --muted / --accent</b><span>oklch(0.97 0 0)</span></div>
+      <div class="sw"><i style="background:var(--muted-foreground)"></i><b>--muted-foreground</b><span>oklch(0.556 0 0)</span></div>
+      <div class="sw"><i style="background:var(--destructive)"></i><b>--destructive</b><span>oklch(0.577 0.245 27.325)</span></div>
+      <div class="sw"><i style="background:var(--border)"></i><b>--border / --input</b><span>oklch(0.922 0 0)</span></div>
+      <div class="sw"><i style="background:var(--ring)"></i><b>--ring</b><span>oklch(0.708 0 0)</span></div>
+      <div class="sw"><i style="background:var(--sidebar)"></i><b>--sidebar</b><span>oklch(0.985 0 0)</span></div>
+      <div class="sw"><i style="background:var(--chart-1)"></i><b>--chart-1</b><span>oklch(0.87 0 0)</span></div>
+      <div class="sw"><i style="background:var(--chart-2)"></i><b>--chart-2</b><span>oklch(0.556 0 0)</span></div>
+      <div class="sw"><i style="background:var(--chart-3)"></i><b>--chart-3</b><span>oklch(0.439 0 0)</span></div>
+      <div class="sw"><i style="background:var(--chart-4)"></i><b>--chart-4</b><span>oklch(0.371 0 0)</span></div>
+      <div class="sw"><i style="background:var(--chart-5)"></i><b>--chart-5</b><span>oklch(0.269 0 0)</span></div>
+      <div class="sw"><i style="background:var(--card)"></i><b>--card / --popover</b><span>oklch(1 0 0)</span></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="c-dark">
+    <h2 id="c-dark">Colors — dark (.dark, not toggled by current screens)</h2>
+    <div class="dark-row">
+      <div class="grid swatches" style="margin-top:0">
+        <div class="sw"><i style="background:oklch(0.145 0 0)"></i><b>--background</b><span>oklch(0.145 0 0)</span></div>
+        <div class="sw"><i style="background:oklch(0.205 0 0)"></i><b>--card / --popover / --sidebar</b><span>oklch(0.205 0 0)</span></div>
+        <div class="sw"><i style="background:oklch(0.922 0 0)"></i><b>--primary</b><span>oklch(0.922 0 0)</span></div>
+        <div class="sw"><i style="background:oklch(0.269 0 0)"></i><b>--secondary / --muted / --accent</b><span>oklch(0.269 0 0)</span></div>
+        <div class="sw"><i style="background:oklch(0.708 0 0)"></i><b>--muted-foreground</b><span>oklch(0.708 0 0)</span></div>
+        <div class="sw"><i style="background:oklch(0.704 0.191 22.216)"></i><b>--destructive</b><span>oklch(0.704 0.191 22.216)</span></div>
+        <div class="sw"><i style="background:oklch(0.488 0.243 264.376)"></i><b>--sidebar-primary</b><span>oklch(0.488 0.243 264.376)</span></div>
+        <div class="sw"><i style="background:oklch(0.556 0 0)"></i><b>--ring</b><span>oklch(0.556 0 0)</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="cols">
+    <section aria-labelledby="type">
+      <h2 id="type">Typography</h2>
+      <div class="type">
+        <div><code>text-2xl / 600 / -0.025em</code><span style="font-size:1.5rem;font-weight:600;letter-spacing:-0.025em">Products</span></div>
+        <div><code>text-xl / 600</code><span style="font-size:1.25rem;font-weight:600;letter-spacing:-0.025em">Log in</span></div>
+        <div><code>text-lg / 600</code><span style="font-size:1.125rem;font-weight:600">No products yet</span></div>
+        <div><code>text-base / 500 (heading)</code><span style="font-size:1rem;font-weight:500">Delete product?</span></div>
+        <div><code>text-sm / 400</code><span>Browse and manage the product catalog.</span></div>
+        <div><code>text-sm / tabular-nums</code><span style="font-variant-numeric:tabular-nums">$1,249.00 · 2,480</span></div>
+        <div><code>text-xs / 500</code><span style="font-size:.75rem;font-weight:500">Out of stock</span></div>
+      </div>
+    </section>
+    <section aria-labelledby="spacing">
+      <h2 id="spacing">Spacing (--spacing 0.25rem)</h2>
+      <div class="space">
+        <div><i style="width:4px"></i>1</div><div><i style="width:8px"></i>2</div><div><i style="width:12px"></i>3</div>
+        <div><i style="width:16px"></i>4 · card</div><div><i style="width:20px"></i>5 · fields</div><div><i style="width:24px"></i>6 · page</div>
+        <div><i style="width:32px"></i>8</div><div><i style="width:56px"></i>14 · header</div>
+      </div>
+      <h2 id="radius">Radius (--radius 0.625rem)</h2>
+      <div class="radii">
+        <div><i style="border-radius:var(--radius-sm)"></i>sm 0.6×</div>
+        <div><i style="border-radius:var(--radius-md)"></i>md 0.8×</div>
+        <div><i style="border-radius:var(--radius-lg)"></i>lg 1×</div>
+        <div><i style="border-radius:var(--radius-xl)"></i>xl 1.4×</div>
+        <div><i style="border-radius:var(--radius-2xl)"></i>2xl 1.8×</div>
+        <div><i style="border-radius:var(--radius-4xl)"></i>4xl 2.6×</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="cols">
+    <section aria-labelledby="shadows">
+      <h2 id="shadows">Shadows</h2>
+      <p class="note">No project shadow tokens; cards use a 1px ring. Tailwind defaults, unused today:</p>
+      <div class="shadows">
+        <div style="box-shadow:0 0 0 1px color-mix(in oklch,var(--foreground) 10%,transparent)">ring-1 /10 (cards)</div>
+        <div style="box-shadow:var(--shadow-xs)">--shadow-xs</div>
+        <div style="box-shadow:var(--shadow-sm)">--shadow-sm</div>
+        <div style="box-shadow:var(--shadow-md)">--shadow-md</div>
+      </div>
+    </section>
+    <section aria-labelledby="motion">
+      <h2 id="motion">Motion</h2>
+      <p class="note">150ms cubic-bezier(0.4,0,0.2,1) transitions · dialogs 100ms fade + zoom 95% · pulse 2s · spin 1s. No reduced-motion handling in sources; this board stops animation under prefers-reduced-motion.</p>
+      <div class="motion">
+        <div class="pulse" role="img" aria-label="Skeleton pulse"></div>
+        <svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Spinner"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg>
+        <button class="btn outline" type="button">Hover: 150ms</button>
+      </div>
+    </section>
+  </div>
+
+  <section aria-labelledby="components">
+    <h2 id="components">Core components</h2>
+    <div class="row">
+      <button class="btn" type="button">Default</button>
+      <button class="btn outline" type="button">Outline</button>
+      <button class="btn secondary" type="button">Secondary</button>
+      <button class="btn ghost" type="button">Ghost</button>
+      <button class="btn destructive" type="button">Destructive</button>
+      <button class="btn sm" type="button">Small</button>
+      <button class="btn lg" type="button">Large</button>
+      <button class="btn" type="button" disabled>Disabled</button>
+      <button class="btn outline focus-demo" type="button">Focus ring</button>
+      <span class="badge default">Default</span><span class="badge secondary">Out of stock</span><span class="badge destructive">Destructive</span><span class="badge outline">Outline</span>
+    </div>
+    <div class="comp">
+      <div class="card">
+        <div class="hd"><h3>Log in</h3><p class="help" style="margin-top:4px">Enter your email and password to access your account.</p></div>
+        <div class="bd">
+          <div class="alert" role="alert">Invalid email or password.</div>
+          <div class="field"><label for="s-email">Email</label><input class="input" id="s-email" type="email" value="catalog.admin@example.com" autocomplete="off"></div>
+          <div class="field"><label for="s-price">Price</label><input class="input" id="s-price" value="12.999" aria-invalid="true" aria-describedby="s-price-err"><p class="err" id="s-price-err">Price can have at most 2 decimal places.</p></div>
+          <button class="btn lg" type="button" style="width:100%;justify-content:center">Log in</button>
+        </div>
+        <div class="ft">Don't have an account? <a href="#">Create one</a></div>
+      </div>
+      <div class="card">
+        <table>
+          <caption class="note" style="caption-side:bottom;padding:12px">Table ≥ md; stacked cards &lt; md</caption>
+          <thead><tr><th scope="col" style="padding-left:16px">Name</th><th scope="col" class="num">Price</th><th scope="col" class="num" style="padding-right:16px">Stock</th></tr></thead>
+          <tbody>
+            <tr><td style="padding-left:16px"><a href="#">Laptop Stand, Aluminium</a><div class="muted" style="font-size:.75rem">Adjustable height, fits 10–17" laptops</div></td><td class="num">$49.95</td><td class="num" style="padding-right:16px">212</td></tr>
+            <tr><td style="padding-left:16px"><a href="#">Cable Management Tray</a></td><td class="num">$24.99</td><td class="num" style="padding-right:16px"><span class="badge secondary">Out of stock</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="dialog" role="dialog" aria-labelledby="s-dlg" aria-describedby="s-dlg-d">
+        <h3 id="s-dlg">Delete product?</h3>
+        <p id="s-dlg-d">"Cable Management Tray" will be permanently deleted. This action cannot be undone.</p>
+        <footer><button class="btn outline" type="button">Cancel</button><button class="btn destructive" type="button">Delete product</button></footer>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="a11y">
+    <h2 id="a11y">Accessibility observations</h2>
+    <ul class="obs">
+      <li>--muted-foreground on --background 4.73:1 (pass); on --muted 4.34:1 (fails AA small text).</li>
+      <li>--destructive on bg-destructive/10 ≈ 4.4:1 (borderline fail for text-sm).</li>
+      <li>Focus ring --ring at 50% on white is below 3:1 against the surface.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

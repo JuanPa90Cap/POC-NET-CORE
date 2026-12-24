@@ -1,0 +1,10 @@
+{
+  "title": "PocNet UI refresh",
+  "brief": "Make the PocNet catalog admin more polished and responsive (\"mejorar UI para que este mas esleizado y sea responsivo\"): products list desktop + mobile, create/edit form, login, delete confirmation, for the internal team managing the catalog.",
+  "feature": "odd/tasks/react-frontend.md",
+  "artboards": [
+    { "file": "01-sidebar-workspace.html", "title": "Sidebar workspace", "tradeoff": "Lowest risk, closest to today's shadcn look and ready for more modules; spends 240 px on two nav items and stays visually quiet. Tokens: no new colors (activates --sidebar-*), stronger focus outline, shadow-xs, 36 px controls.", "width": 1440, "height": 1816 },
+    { "file": "02-top-nav-cards.html", "title": "Top nav with product cards", "tradeoff": "Most visibly polished (indigo accent, cards, mobile bottom tabs); fewer products per screen and slower price/stock comparison than a table. Tokens: --primary indigo, new --primary-soft, radius 0.75rem, shadow-sm/md.", "width": 1440, "height": 1816 },
+    { "file": "03-dense-split-view.html", "title": "Dense split-view workspace", "tradeoff": "Fastest for repeat catalog work (20 rows + inline detail/edit panel); denser 13 px type, more states to build, weaker first impression. Tokens: --primary teal, dark chrome bar, proposed --warn low-stock pair, radius 0.375rem, mono numbers.", "width": 1440, "height": 1816 }
+  ]
+}
