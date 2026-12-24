@@ -12,6 +12,7 @@ src/
   PocNet.Application     Use cases (ProductService), ports (IProductRepository, IAuthService), DTOs, exceptions.
   PocNet.Infrastructure  EF Core + Npgsql, ASP.NET Core Identity, JWT issuing, migrations.
   PocNet.Api             Composition root: controllers, auth setup, error handling, OpenAPI, health checks.
+frontend/                React SPA (Vite, React, TypeScript) for the API. See frontend/README.md.
 tests/
   PocNet.UnitTests         Domain + use cases, no I/O.
   PocNet.IntegrationTests  The real HTTP pipeline via WebApplicationFactory, on SQLite in-memory.
@@ -82,6 +83,37 @@ $pw = docker compose exec -T db cat /run/secrets/postgres_password
 $env:ConnectionStrings__Default = "Host=localhost;Port=5432;Database=pocnet;Username=pocnet;Password=$pw"
 dotnet run --project src/PocNet.Api    # Development: applies migrations, enables the Scalar UI at /
 ```
+
+## Frontend
+
+`frontend/` is a React SPA (Vite + React + TypeScript, TanStack Query, React Router, Tailwind CSS + shadcn/ui)
+for registering, signing in and managing products. Details in [`frontend/README.md`](frontend/README.md).
+
+```
+browser ──► web (nginx, :3000) ──► /            static SPA (index.html fallback for client routes)
+                               └─► /api/*       proxied to api:8080
+```
+
+**In containers:** `docker compose up -d --build` also starts the `web` service.
+
+- http://localhost:3000 – the UI
+- http://localhost:8080 – the API and its Scalar docs
+
+**Local development** (hot reload):
+
+```bash
+docker compose up -d api          # API on http://localhost:8080 (starts db and secrets-init too)
+cd frontend
+npm ci
+npm run dev                       # http://localhost:5173, /api proxied to http://localhost:8080
+```
+
+To point the dev server (or `npm run preview`) at another API, set `API_PROXY_TARGET`,
+for example `API_PROXY_TARGET=http://localhost:5000 npm run dev`.
+
+**Why no CORS is needed:** the browser always calls `/api` on the origin that served the page.
+The Vite dev server (in development) and nginx (in compose) forward those calls to the API,
+so every request is same-origin and the API does not need a CORS policy.
 
 ## Tests
 

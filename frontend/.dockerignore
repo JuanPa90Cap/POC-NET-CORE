@@ -1,0 +1,13 @@
+# Not needed to build the image (npm ci and npm run build recreate what they need).
+node_modules
+dist
+dist-ssr
+coverage
+*.log
+*.local
+.env*
+.vscode
+.idea
+.DS_Store
+Dockerfile
+.dockerignore
