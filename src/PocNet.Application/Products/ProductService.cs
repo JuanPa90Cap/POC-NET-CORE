@@ -5,7 +5,8 @@ namespace PocNet.Application.Products;
 
 public interface IProductService
 {
-    Task<PagedResult<ProductDto>> ListAsync(int page, int pageSize, CancellationToken ct = default);
+    Task<PagedResult<ProductDto>> ListAsync(
+        int page, int pageSize, string? search = null, string? sort = null, CancellationToken ct = default);
     Task<ProductDto> GetAsync(Guid id, CancellationToken ct = default);
     Task<ProductDto> CreateAsync(CreateProductRequest request, CancellationToken ct = default);
     Task<ProductDto> UpdateAsync(Guid id, UpdateProductRequest request, CancellationToken ct = default);
@@ -16,16 +17,35 @@ public interface IProductService
 public sealed class ProductService(IProductRepository repository, TimeProvider clock) : IProductService
 {
     public const int MaxPageSize = 100;
+    public const int MaxSearchLength = 100;
 
-    public async Task<PagedResult<ProductDto>> ListAsync(int page, int pageSize, CancellationToken ct = default)
+    // Accepted sort tokens, in the order the error message lists them. Matching is exact (case-sensitive).
+    private static readonly (string Token, ProductSortField Field, bool Descending)[] SortTokens =
+    [
+        ("name", ProductSortField.Name, false),
+        ("-name", ProductSortField.Name, true),
+        ("price", ProductSortField.Price, false),
+        ("-price", ProductSortField.Price, true),
+        ("stock", ProductSortField.Stock, false),
+        ("-stock", ProductSortField.Stock, true),
+        ("createdAt", ProductSortField.CreatedAt, false),
+        ("-createdAt", ProductSortField.CreatedAt, true),
+    ];
+
+    private static readonly string InvalidSortMessage =
+        $"Sort must be one of: {string.Join(", ", SortTokens.Select(t => t.Token))}.";
+
+    public async Task<PagedResult<ProductDto>> ListAsync(
+        int page, int pageSize, string? search = null, string? sort = null, CancellationToken ct = default)
     {
         if (page < 1)
             throw new ValidationException("Page must be greater than or equal to 1.");
         if (pageSize is < 1 or > MaxPageSize)
             throw new ValidationException($"Page size must be between 1 and {MaxPageSize}.");
 
-        var items = await repository.ListAsync((page - 1) * pageSize, pageSize, ct);
-        var total = await repository.CountAsync(ct);
+        var query = ToQuery(search, sort);
+        var items = await repository.ListAsync(query, (page - 1) * pageSize, pageSize, ct);
+        var total = await repository.CountAsync(query.Search, ct);
         return new PagedResult<ProductDto>(items.Select(ProductDto.From).ToList(), page, pageSize, total);
     }
 
@@ -53,6 +73,23 @@ public sealed class ProductService(IProductRepository repository, TimeProvider c
         var product = await FindAsync(id, ct);
         repository.Remove(product);
         await repository.SaveChangesAsync(ct);
+    }
+
+    // Omitted or blank search/sort fall back to ProductListQuery.Default (no filter, createdAt ascending).
+    private static ProductListQuery ToQuery(string? search, string? sort)
+    {
+        var term = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        if (term?.Length > MaxSearchLength)
+            throw new ValidationException($"Search cannot exceed {MaxSearchLength} characters.");
+
+        if (string.IsNullOrEmpty(sort))
+            return ProductListQuery.Default with { Search = term };
+
+        foreach (var (token, field, descending) in SortTokens)
+            if (string.Equals(token, sort, StringComparison.Ordinal))
+                return new ProductListQuery(term, field, descending);
+
+        throw new ValidationException(InvalidSortMessage);
     }
 
     private DateTime Now => clock.GetUtcNow().UtcDateTime;

@@ -23,7 +23,7 @@ Application defines interfaces and Infrastructure implements them, so the domain
 
 | Concern | Where | Notes |
 |---|---|---|
-| REST | `Api/Controllers` | Resource routes, `201 Created` + `Location`, paging (`page`, `pageSize` ≤ 100). |
+| REST | `Api/Controllers` | Resource routes, `201 Created` + `Location`, paging (`page`, `pageSize` ≤ 100), search (`search`) and sort (`sort`). |
 | Errors | `Api/Errors/ApiExceptionHandler.cs` | Maps exceptions to RFC 9457 `application/problem+json` responses: 400, 401, 404, 409. Unknown errors become a generic 500. |
 | Validation | `Domain/Products/Product.cs` | Invariants live in the entity, so an invalid product can't be created. |
 | Database | `Infrastructure/Persistence` | Fluent mappings, a repository, and migrations in `Persistence/Migrations`. |
@@ -39,11 +39,16 @@ Application defines interfaces and Infrastructure implements them, so the domain
 | POST | `/api/auth/register` | anonymous → `{ accessToken, tokenType, expiresAtUtc }` |
 | POST | `/api/auth/login` | anonymous |
 | GET | `/api/auth/me` | bearer |
-| GET | `/api/products?page=1&pageSize=20` | anonymous |
+| GET | `/api/products?page=1&pageSize=20&search=mouse&sort=-price` | anonymous |
 | GET | `/api/products/{id}` | anonymous |
 | POST | `/api/products` | bearer |
 | PUT | `/api/products/{id}` | bearer |
 | DELETE | `/api/products/{id}` | bearer |
+
+List query parameters (all optional; omitting `search` and `sort` returns oldest first):
+
+- `search`: trimmed, case-insensitive substring match on name or description; blank = no filter; more than 100 characters → 400 `Search cannot exceed 100 characters.` `totalCount` is the filtered count.
+- `sort`: `name`, `-name`, `price`, `-price`, `stock`, `-stock`, `createdAt` (default), `-createdAt` (`-` = descending); ties broken by id; anything else → 400 `Sort must be one of: name, -name, price, -price, stock, -stock, createdAt, -createdAt.`
 
 `src/PocNet.Api/PocNet.Api.http` has ready-to-run requests for VS Code / Visual Studio / Rider.
 

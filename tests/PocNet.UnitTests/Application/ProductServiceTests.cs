@@ -95,9 +95,110 @@ public class ProductServiceTests
         Assert.Equal(message, ex.Message);
     }
 
+    [Fact]
+    public async Task ListAsync_search_is_trimmed_and_case_insensitive_over_name_and_description()
+    {
+        await _sut.CreateAsync(new CreateProductRequest("Red MOUSE", null, 1m, 0));
+        await _sut.CreateAsync(new CreateProductRequest("Keyboard", "Ships with a mouse pad", 1m, 0));
+        await _sut.CreateAsync(new CreateProductRequest("Monitor", "27 inch", 1m, 0));
+
+        var page = await _sut.ListAsync(1, 20, search: "  mOuSe ");
+
+        Assert.Equal("mOuSe", _repository.LastQuery?.Search);
+        Assert.Equal("mOuSe", _repository.LastCountSearch);
+        Assert.Equal(2, page.TotalCount);
+        Assert.Equal(["Red MOUSE", "Keyboard"], page.Items.Select(p => p.Name));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ListAsync_empty_search_applies_no_filter(string? search)
+    {
+        await _sut.CreateAsync(new CreateProductRequest("A", null, 1m, 0));
+        await _sut.CreateAsync(new CreateProductRequest("B", null, 1m, 0));
+
+        var page = await _sut.ListAsync(1, 20, search: search);
+
+        Assert.Null(_repository.LastQuery?.Search);
+        Assert.Equal(2, page.TotalCount);
+        Assert.Equal(["A", "B"], page.Items.Select(p => p.Name));
+    }
+
+    [Fact]
+    public async Task ListAsync_search_of_exactly_100_characters_is_accepted()
+    {
+        var page = await _sut.ListAsync(1, 20, search: new string('a', 100));
+
+        Assert.Equal(new string('a', 100), _repository.LastQuery?.Search);
+        Assert.Equal(0, page.TotalCount);
+    }
+
+    [Fact]
+    public async Task ListAsync_search_longer_than_100_characters_throws_and_skips_repository()
+    {
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => _sut.ListAsync(1, 20, search: new string('a', 101)));
+
+        Assert.Equal("Search cannot exceed 100 characters.", ex.Message);
+        Assert.Equal(0, _repository.ListCalls);
+        Assert.Equal(0, _repository.CountCalls);
+    }
+
+    [Theory]
+    [InlineData(null, ProductSortField.CreatedAt, false)]
+    [InlineData("", ProductSortField.CreatedAt, false)]
+    [InlineData("name", ProductSortField.Name, false)]
+    [InlineData("-name", ProductSortField.Name, true)]
+    [InlineData("price", ProductSortField.Price, false)]
+    [InlineData("-price", ProductSortField.Price, true)]
+    [InlineData("stock", ProductSortField.Stock, false)]
+    [InlineData("-stock", ProductSortField.Stock, true)]
+    [InlineData("createdAt", ProductSortField.CreatedAt, false)]
+    [InlineData("-createdAt", ProductSortField.CreatedAt, true)]
+    public async Task ListAsync_maps_sort_token_to_query(string? sort, ProductSortField field, bool descending)
+    {
+        await _sut.ListAsync(1, 20, sort: sort);
+
+        Assert.Equal(new ProductListQuery(null, field, descending), _repository.LastQuery);
+    }
+
+    [Fact]
+    public async Task ListAsync_sort_orders_results()
+    {
+        await _sut.CreateAsync(new CreateProductRequest("Cheap", null, 5m, 30));
+        _clock.Now = _clock.Now.AddMinutes(1);
+        await _sut.CreateAsync(new CreateProductRequest("Pricey", null, 20m, 10));
+        _clock.Now = _clock.Now.AddMinutes(1);
+        await _sut.CreateAsync(new CreateProductRequest("Middle", null, 10m, 20));
+
+        Assert.Equal(["Cheap", "Middle", "Pricey"], (await _sut.ListAsync(1, 20, sort: "name")).Items.Select(p => p.Name));
+        Assert.Equal(["Pricey", "Middle", "Cheap"], (await _sut.ListAsync(1, 20, sort: "-price")).Items.Select(p => p.Name));
+        Assert.Equal(["Pricey", "Middle", "Cheap"], (await _sut.ListAsync(1, 20, sort: "stock")).Items.Select(p => p.Name));
+        Assert.Equal(["Middle", "Pricey", "Cheap"], (await _sut.ListAsync(1, 20, sort: "-createdAt")).Items.Select(p => p.Name));
+    }
+
+    [Theory]
+    [InlineData("bogus")]
+    [InlineData("Name")]
+    [InlineData("+price")]
+    [InlineData("--price")]
+    [InlineData("price ")]
+    [InlineData("created_at")]
+    public async Task ListAsync_invalid_sort_throws_and_skips_repository(string sort)
+    {
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => _sut.ListAsync(1, 20, sort: sort));
+
+        Assert.Equal("Sort must be one of: name, -name, price, -price, stock, -stock, createdAt, -createdAt.", ex.Message);
+        Assert.Equal(0, _repository.ListCalls);
+        Assert.Equal(0, _repository.CountCalls);
+    }
+
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => now;
+        public DateTimeOffset Now { get; set; } = now;
+
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     private sealed class FakeProductRepository : IProductRepository
@@ -108,10 +209,42 @@ public class ProductServiceTests
         public Task<Product?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
             Task.FromResult(Items.FirstOrDefault(p => p.Id == id));
 
-        public Task<IReadOnlyList<Product>> ListAsync(int skip, int take, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<Product>>(Items.Skip(skip).Take(take).ToList());
+        public ProductListQuery? LastQuery { get; private set; }
+        public string? LastCountSearch { get; private set; }
+        public int ListCalls { get; private set; }
+        public int CountCalls { get; private set; }
 
-        public Task<int> CountAsync(CancellationToken ct = default) => Task.FromResult(Items.Count);
+        // Mirrors the real repository's contract: case-insensitive filter on name or description,
+        // then order. LINQ OrderBy is stable, so ties keep insertion order (the real one breaks them by id).
+        public Task<IReadOnlyList<Product>> ListAsync(ProductListQuery query, int skip, int take, CancellationToken ct = default)
+        {
+            ListCalls++;
+            LastQuery = query;
+            var filtered = Filter(query.Search);
+            Func<Product, object> key = query.SortBy switch
+            {
+                ProductSortField.Name => p => p.Name,
+                ProductSortField.Price => p => p.Price,
+                ProductSortField.Stock => p => p.Stock,
+                _ => p => p.CreatedAtUtc,
+            };
+            var ordered = query.Descending ? filtered.OrderByDescending(key) : filtered.OrderBy(key);
+            return Task.FromResult<IReadOnlyList<Product>>(ordered.Skip(skip).Take(take).ToList());
+        }
+
+        public Task<int> CountAsync(string? search, CancellationToken ct = default)
+        {
+            CountCalls++;
+            LastCountSearch = search;
+            return Task.FromResult(Filter(search).Count());
+        }
+
+        private IEnumerable<Product> Filter(string? search) =>
+            search is null
+                ? Items
+                : Items.Where(p =>
+                    p.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (p.Description?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false));
 
         public void Add(Product product) => Items.Add(product);
 

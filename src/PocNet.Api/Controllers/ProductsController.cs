@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PocNet.Application.Common;
@@ -20,8 +21,13 @@ public sealed class ProductsController(IProductService products) : ControllerBas
     [AllowAnonymous]
     [ProducesResponseType<PagedResult<ProductDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-    public Task<PagedResult<ProductDto>> List([FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default) =>
-        products.ListAsync(page, pageSize, ct);
+    public Task<PagedResult<ProductDto>> List(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery, Description("Case-insensitive match on name or description; trimmed, max 100 characters.")] string? search = null,
+        [FromQuery, Description("One of: name, -name, price, -price, stock, -stock, createdAt, -createdAt (- = descending). Default createdAt.")] string? sort = null,
+        CancellationToken ct = default) =>
+        products.ListAsync(page, pageSize, search, sort, ct);
 
     [HttpGet("{id:guid}", Name = nameof(GetById))]
     [AllowAnonymous]

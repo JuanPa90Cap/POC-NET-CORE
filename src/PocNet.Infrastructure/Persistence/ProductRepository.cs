@@ -9,18 +9,46 @@ internal sealed class ProductRepository(AppDbContext db) : IProductRepository
     public Task<Product?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
         db.Products.FirstOrDefaultAsync(p => p.Id == id, ct);
 
-    // Stable ordering is required for deterministic paging.
-    public async Task<IReadOnlyList<Product>> ListAsync(int skip, int take, CancellationToken ct = default) =>
-        await db.Products.AsNoTracking()
-            .OrderBy(p => p.CreatedAtUtc).ThenBy(p => p.Id)
+    // Ties are broken by id: a stable, total ordering is required for deterministic paging.
+    public async Task<IReadOnlyList<Product>> ListAsync(ProductListQuery query, int skip, int take, CancellationToken ct = default) =>
+        await Order(Filter(db.Products.AsNoTracking(), query.Search), query)
+            .ThenBy(p => p.Id)
             .Skip(skip).Take(take)
             .ToListAsync(ct);
 
-    public Task<int> CountAsync(CancellationToken ct = default) => db.Products.CountAsync(ct);
+    public Task<int> CountAsync(string? search, CancellationToken ct = default) =>
+        Filter(db.Products, search).CountAsync(ct);
 
     public void Add(Product product) => db.Products.Add(product);
 
     public void Remove(Product product) => db.Products.Remove(product);
 
     public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
+
+    // Case-insensitive substring match on name or description. LOWER(...) + Contains translates on
+    // both Npgsql (strpos) and SQLite (instr); ILike is Npgsql-only and would break the test provider.
+    private static IQueryable<Product> Filter(IQueryable<Product> products, string? search)
+    {
+        if (search is null)
+            return products;
+
+        var term = search.ToLowerInvariant();
+        return products.Where(p =>
+            p.Name.ToLower().Contains(term) ||
+            (p.Description != null && p.Description.ToLower().Contains(term)));
+    }
+
+    private static IOrderedQueryable<Product> Order(IQueryable<Product> products, ProductListQuery query) =>
+        (query.SortBy, query.Descending) switch
+        {
+            // Lowercased so "alpha" sorts before "Bravo" on binary collations (SQLite, Postgres on Alpine).
+            (ProductSortField.Name, false) => products.OrderBy(p => p.Name.ToLower()),
+            (ProductSortField.Name, true) => products.OrderByDescending(p => p.Name.ToLower()),
+            (ProductSortField.Price, false) => products.OrderBy(p => p.Price),
+            (ProductSortField.Price, true) => products.OrderByDescending(p => p.Price),
+            (ProductSortField.Stock, false) => products.OrderBy(p => p.Stock),
+            (ProductSortField.Stock, true) => products.OrderByDescending(p => p.Stock),
+            (_, true) => products.OrderByDescending(p => p.CreatedAtUtc),
+            _ => products.OrderBy(p => p.CreatedAtUtc),
+        };
 }
