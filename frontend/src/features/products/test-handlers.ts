@@ -32,6 +32,28 @@ export function makeProducts(count: number): Product[] {
   })
 }
 
+const SORT_FIELDS = ['name', 'price', 'stock', 'createdAt'] as const
+
+function sortValue(product: Product, field: string): string | number {
+  if (field === 'name') return product.name
+  if (field === 'price') return product.price
+  if (field === 'stock') return product.stock
+  return product.createdAtUtc
+}
+
+/** Comparator for a valid S9 `sort` token; ties are broken by id. */
+function compareBy(sort: string): (a: Product, b: Product) => number {
+  const descending = sort.startsWith('-')
+  const field = descending ? sort.slice(1) : sort
+  return (a, b) => {
+    const x = sortValue(a, field)
+    const y = sortValue(b, field)
+    const order = x < y ? -1 : x > y ? 1 : 0
+    if (order !== 0) return descending ? -order : order
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+  }
+}
+
 export interface RecordedRequest {
   method: string
   url: URL
@@ -67,16 +89,40 @@ export function productsApi(initial: Product[] = []) {
 
   const unauthorized = () => new HttpResponse(null, { status: 401 })
 
+  const badRequest = (detail: string) =>
+    HttpResponse.json(problem(400, 'Bad Request', detail), {
+      status: 400,
+      headers: PROBLEM_HEADERS,
+    })
+
   const handlers = [
+    // S9: optional `search` (name or description, case-insensitive) and `sort`; paging applies
+    // after both. Without `sort` the in-memory insertion order is kept (stands in for createdAt).
     http.get(apiUrl('/api/products'), async ({ request }) => {
       const { url } = await record(request)
       const page = Number(url.searchParams.get('page') ?? '1')
       const pageSize = Number(url.searchParams.get('pageSize') ?? '20')
+      const search = (url.searchParams.get('search') ?? '').trim()
+      const sort = url.searchParams.get('sort')
+      if (search.length > 100) return badRequest('Search cannot exceed 100 characters.')
+      if (sort !== null && !SORT_FIELDS.some((field) => sort === field || sort === `-${field}`)) {
+        return badRequest(
+          'Sort must be one of: name, -name, price, -price, stock, -stock, createdAt, -createdAt.',
+        )
+      }
+      const term = search.toLowerCase()
+      const matches = products.filter(
+        (p) =>
+          !term ||
+          p.name.toLowerCase().includes(term) ||
+          (p.description ?? '').toLowerCase().includes(term),
+      )
+      const sorted = sort === null ? matches : [...matches].sort(compareBy(sort))
       const body: PagedResult<Product> = {
-        items: products.slice((page - 1) * pageSize, page * pageSize),
+        items: sorted.slice((page - 1) * pageSize, page * pageSize),
         page,
         pageSize,
-        totalCount: products.length,
+        totalCount: sorted.length,
       }
       return HttpResponse.json(body)
     }),

@@ -20,7 +20,7 @@ export function useProducts(params: ProductListParams) {
   return useQuery({
     queryKey: productKeys.list(params),
     queryFn: ({ signal }) => listProducts(params, signal),
-    // Keep the current page on screen while the next one loads.
+    // Keep the current results on screen while the next page, search or sort loads.
     placeholderData: keepPreviousData,
   })
 }

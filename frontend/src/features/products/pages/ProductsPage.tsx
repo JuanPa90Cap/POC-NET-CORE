@@ -1,4 +1,4 @@
-import { PackageIcon, PlusIcon } from 'lucide-react'
+import { PackageIcon, PlusIcon, SearchXIcon } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,9 @@ import { parseListParams, toListSearch } from '../list-params'
 import { ProductList } from '../components/ProductList'
 import { ProductListSkeleton } from '../components/ProductListSkeleton'
 import { ProductsPagination } from '../components/ProductsPagination'
+import { ProductsToolbar } from '../components/ProductsToolbar'
 import { QueryError, StateMessage } from '../components/StateMessage'
+import type { ProductListParams } from '../types'
 
 export function ProductsPage() {
   const { isAuthenticated } = useAuth()
@@ -16,6 +18,14 @@ export function ProductsPage() {
   const params = parseListParams(searchParams)
   const { data, error, isPending, isError, isFetching, isPlaceholderData, refetch } =
     useProducts(params)
+
+  /** Changing the search or sort starts again from page 1. */
+  const applyFilters = (changes: Partial<Pick<ProductListParams, 'search' | 'sort'>>) => {
+    setSearchParams((current) => toListSearch({ ...parseListParams(current), ...changes, page: 1 }))
+  }
+  const clearSearch = () => {
+    applyFilters({ search: '' })
+  }
 
   const createLink = (label: string, className?: string) => (
     <Button asChild className={className}>
@@ -38,6 +48,19 @@ export function ProductsPage() {
         isRetrying={isFetching}
       />
     )
+  } else if (data.totalCount === 0 && params.search) {
+    content = (
+      <StateMessage
+        icon={<SearchXIcon aria-hidden />}
+        title={`No products match “${params.search}”`}
+        description="Try a different name or description, or clear the search."
+        action={
+          <Button variant="outline" onClick={clearSearch}>
+            Clear search
+          </Button>
+        }
+      />
+    )
   } else if (data.totalCount === 0) {
     content = (
       <StateMessage
@@ -58,9 +81,7 @@ export function ProductsPage() {
         description={`There are only ${data.totalCount} products.`}
         action={
           <Button asChild variant="outline">
-            <Link to={{ search: toListSearch({ page: 1, pageSize: params.pageSize }) }}>
-              Go to first page
-            </Link>
+            <Link to={{ search: toListSearch({ ...params, page: 1 }) }}>Go to first page</Link>
           </Button>
         }
       />
@@ -76,9 +97,11 @@ export function ProductsPage() {
         <ProductsPagination
           page={params.page}
           pageSize={params.pageSize}
+          search={params.search}
+          sort={params.sort}
           totalCount={data.totalCount}
           onPageSizeChange={(pageSize) => {
-            setSearchParams(toListSearch({ page: 1, pageSize }))
+            setSearchParams(toListSearch({ ...params, page: 1, pageSize }))
           }}
         />
       </>
@@ -94,7 +117,8 @@ export function ProductsPage() {
           data && !isError ? (
             <>
               <span className="tabular-nums">{data.totalCount.toLocaleString('en-US')}</span>
-              {data.totalCount === 1 ? ' product' : ' products'} in the catalog
+              {data.totalCount === 1 ? ' product' : ' products'}
+              {params.search ? ' found' : ' in the catalog'}
             </>
           ) : (
             'Browse and manage the product catalog.'
@@ -102,6 +126,16 @@ export function ProductsPage() {
         }
         // On phones the bottom tab bar carries "New product".
         actions={isAuthenticated ? createLink('New product', 'hidden md:inline-flex') : null}
+      />
+      <ProductsToolbar
+        search={params.search}
+        sort={params.sort}
+        onSearchChange={(search) => {
+          applyFilters({ search })
+        }}
+        onSortChange={(sort) => {
+          applyFilters({ sort })
+        }}
       />
       {content}
     </>

@@ -2,11 +2,15 @@ import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { type ReactNode, useId } from 'react'
 import { Link } from 'react-router'
 import { cn } from '@/lib/utils'
-import { PAGE_SIZE_OPTIONS, pageWindow, toListSearch } from '../list-params'
+import { DEFAULT_SORT, PAGE_SIZE_OPTIONS, pageWindow, toListSearch } from '../list-params'
+import type { ProductSort } from '../types'
 
 interface ProductsPaginationProps {
   page: number
   pageSize: number
+  /** Kept in the page links. */
+  search?: string
+  sort?: ProductSort
   totalCount: number
   onPageSizeChange: (pageSize: number) => void
 }
@@ -17,9 +21,12 @@ const pill =
 export function ProductsPagination({
   page,
   pageSize,
+  search = '',
+  sort = DEFAULT_SORT,
   totalCount,
   onPageSizeChange,
 }: ProductsPaginationProps) {
+  const filters = { search, sort }
   const selectId = useId()
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
   const from = totalCount === 0 ? 0 : Math.min((page - 1) * pageSize + 1, totalCount)
@@ -42,6 +49,7 @@ export function ProductsPagination({
           label="Previous page"
           target={page > 1 ? Math.min(page - 1, totalPages) : null}
           pageSize={pageSize}
+          filters={filters}
         >
           <ChevronLeftIcon aria-hidden className="size-4" />
           <span className="hidden md:inline">Previous</span>
@@ -65,7 +73,7 @@ export function ProductsPagination({
                   </span>
                 ) : (
                   <Link
-                    to={{ search: toListSearch({ page: item, pageSize }) }}
+                    to={{ search: toListSearch({ page: item, pageSize, ...filters }) }}
                     aria-label={`Page ${item}`}
                     className={cn(pill, 'text-foreground hover:bg-background')}
                   >
@@ -80,6 +88,7 @@ export function ProductsPagination({
           label="Next page"
           target={page < totalPages ? page + 1 : null}
           pageSize={pageSize}
+          filters={filters}
         >
           <span className="hidden md:inline">Next</span>
           <ChevronRightIcon aria-hidden className="size-4" />
@@ -110,11 +119,13 @@ function PageLink({
   label,
   target,
   pageSize,
+  filters,
   children,
 }: {
   label: string
   target: number | null
   pageSize: number
+  filters: { search: string; sort: ProductSort }
   children: ReactNode
 }) {
   // Mobile: 44px outlined icon buttons; desktop: text pills as in the design.
@@ -131,7 +142,7 @@ function PageLink({
   }
   return (
     <Link
-      to={{ search: toListSearch({ page: target, pageSize }) }}
+      to={{ search: toListSearch({ page: target, pageSize, ...filters }) }}
       aria-label={label}
       className={cn(className, 'hover:bg-muted md:hover:bg-background')}
     >

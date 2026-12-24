@@ -1,11 +1,15 @@
 import { apiRequest } from '@/lib/api'
+import { DEFAULT_SORT } from './list-params'
 import type { PagedResult, Product, ProductInput, ProductListParams } from './types'
 
+/** `search` and `sort` are sent only when set, so the default request is unchanged. */
 export function listProducts(
-  { page, pageSize }: ProductListParams,
+  { page, pageSize, search, sort }: ProductListParams,
   signal?: AbortSignal,
 ): Promise<PagedResult<Product>> {
   const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
+  if (search) query.set('search', search)
+  if (sort !== DEFAULT_SORT) query.set('sort', sort)
   return apiRequest<PagedResult<Product>>(`/api/products?${query.toString()}`, { signal })
 }
 

@@ -231,3 +231,260 @@ describe('ProductsPage', () => {
     )
   })
 })
+
+/** Query string of every `GET /api/products` request, in order. */
+function listQueries(api: ReturnType<typeof productsApi>) {
+  return api.requestsTo('GET', '/api/products').map((r) => r.url.search)
+}
+
+function catalog() {
+  return [
+    makeProduct({
+      id: '00000000-0000-4000-8000-000000000001',
+      name: 'Desk lamp',
+      description: 'Warm light.',
+      price: 40,
+      stock: 3,
+    }),
+    makeProduct({
+      id: '00000000-0000-4000-8000-000000000002',
+      name: 'Keyboard',
+      description: 'Backlit LAMP-free keys.',
+      price: 120,
+      stock: 30,
+    }),
+    makeProduct({
+      id: '00000000-0000-4000-8000-000000000003',
+      name: 'Mouse',
+      description: null,
+      price: 25,
+      stock: 0,
+    }),
+  ]
+}
+
+function cardNames() {
+  return within(screen.getByRole('list', { name: 'Products' }))
+    .getAllByRole('article')
+    .map(
+      (card) =>
+        card.getAttribute('aria-label') ?? within(card).getAllByRole('link')[0]?.textContent,
+    )
+}
+
+function headerCount() {
+  return screen
+    .getByRole('heading', { level: 1, name: 'Products' })
+    .parentElement?.querySelector('p')?.textContent
+}
+
+describe('ProductsPage search and sort', () => {
+  it('debounces typing into the URL, resets to page 1 and requests ?search=', async () => {
+    const api = productsApi(catalog())
+    server.use(...api.handlers)
+    const { user, router } = renderRoute('/products?page=2&pageSize=10')
+
+    const search = await screen.findByRole('searchbox', { name: 'Search products' })
+    expect(search).toHaveAttribute('maxLength', '100')
+    await user.type(search, 'lamp')
+    // Not applied on every keystroke.
+    expect(currentPath(router)).toBe('/products?page=2&pageSize=10')
+
+    await waitFor(() => {
+      expect(currentPath(router)).toBe('/products?page=1&pageSize=10&search=lamp')
+    })
+    await waitFor(() => {
+      expect(cardNames()).toEqual(['Desk lamp', 'Keyboard'])
+    })
+    expect(headerCount()).toBe('2 products found')
+    expect(listQueries(api)).toEqual(['?page=2&pageSize=10', '?page=1&pageSize=10&search=lamp'])
+  })
+
+  it('applies the search immediately on Enter and trims it', async () => {
+    const api = productsApi(catalog())
+    server.use(...api.handlers)
+    const { user, router } = renderRoute('/products')
+
+    const search = await screen.findByRole('searchbox', { name: 'Search products' })
+    await user.type(search, '  mouse {Enter}')
+
+    await waitFor(
+      () => {
+        expect(currentPath(router)).toBe('/products?page=1&pageSize=10&search=mouse')
+      },
+      { timeout: 200 },
+    )
+    await waitFor(() => {
+      expect(cardNames()).toEqual(['Mouse'])
+    })
+    expect(headerCount()).toBe('1 product found')
+  })
+
+  it('removes the search from the URL and the request when cleared', async () => {
+    const api = productsApi(catalog())
+    server.use(...api.handlers)
+    const { user, router } = renderRoute('/products?page=1&pageSize=10&search=lamp&sort=-price')
+
+    const search = await screen.findByRole('searchbox', { name: 'Search products' })
+    expect(search).toHaveValue('lamp')
+    await waitFor(() => {
+      expect(cardNames()).toEqual(['Keyboard', 'Desk lamp'])
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Clear search term' }))
+
+    await waitFor(() => {
+      expect(currentPath(router)).toBe('/products?page=1&pageSize=10&sort=-price')
+    })
+    expect(search).toHaveValue('')
+    expect(search).toHaveFocus()
+    await waitFor(() => {
+      expect(cardNames()).toEqual(['Keyboard', 'Desk lamp', 'Mouse'])
+    })
+    expect(headerCount()).toBe('3 products in the catalog')
+    expect(listQueries(api)).toEqual([
+      '?page=1&pageSize=10&search=lamp&sort=-price',
+      '?page=1&pageSize=10&sort=-price',
+    ])
+  })
+
+  it('removes the search after the debounce when the text is deleted', async () => {
+    const api = productsApi(catalog())
+    server.use(...api.handlers)
+    const { user, router } = renderRoute('/products?search=lamp')
+
+    const search = await screen.findByRole('searchbox', { name: 'Search products' })
+    await user.clear(search)
+
+    await waitFor(() => {
+      expect(currentPath(router)).toBe('/products?page=1&pageSize=10')
+    })
+    await waitFor(() => {
+      expect(listQueries(api)).toEqual(['?page=1&pageSize=10&search=lamp', '?page=1&pageSize=10'])
+    })
+  })
+
+  it('sorts through the URL, resets to page 1 and renders the requested order', async () => {
+    const api = productsApi(catalog())
+    server.use(...api.handlers)
+    const { user, router } = renderRoute('/products?page=1&pageSize=2')
+
+    await screen.findByRole('list', { name: 'Products' })
+    const sort = screen.getByRole('combobox', { name: 'Sort by' })
+    expect(sort).toHaveValue('createdAt')
+    expect(
+      within(sort)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual([
+      'Newest first',
+      'Oldest first',
+      'Name A–Z',
+      'Name Z–A',
+      'Price: low to high',
+      'Price: high to low',
+      'Stock: low to high',
+      'Stock: high to low',
+    ])
+
+    await user.click(screen.getByRole('link', { name: 'Next page' }))
+    await waitFor(() => {
+      expect(currentPath(router)).toBe('/products?page=2&pageSize=2')
+    })
+
+    await user.selectOptions(sort, 'Price: high to low')
+    await waitFor(() => {
+      expect(currentPath(router)).toBe('/products?page=1&pageSize=2&sort=-price')
+    })
+    await waitFor(() => {
+      expect(cardNames()).toEqual(['Keyboard', 'Desk lamp'])
+    })
+
+    await user.selectOptions(sort, 'Name Z–A')
+    await waitFor(() => {
+      expect(cardNames()).toEqual(['Mouse', 'Keyboard'])
+    })
+
+    await user.selectOptions(sort, 'Stock: low to high')
+    await waitFor(() => {
+      expect(cardNames()).toEqual(['Mouse', 'Desk lamp'])
+    })
+
+    await user.selectOptions(sort, 'Oldest first')
+    await waitFor(() => {
+      expect(currentPath(router)).toBe('/products?page=1&pageSize=2')
+    })
+    // Back to the default: no `sort` is sent (the cached first page is refetched).
+    await waitFor(() => {
+      expect(listQueries(api)).toEqual([
+        '?page=1&pageSize=2',
+        '?page=2&pageSize=2',
+        '?page=1&pageSize=2&sort=-price',
+        '?page=1&pageSize=2&sort=-name',
+        '?page=1&pageSize=2&sort=stock',
+        '?page=1&pageSize=2',
+      ])
+    })
+  })
+
+  it('keeps search and sort in the pagination links', async () => {
+    const api = productsApi(makeProducts(25))
+    server.use(...api.handlers)
+    renderRoute('/products?search=product&sort=-price')
+
+    await screen.findByRole('list', { name: 'Products' })
+    expect(screen.getByRole('link', { name: 'Next page' })).toHaveAttribute(
+      'href',
+      '/products?page=2&pageSize=10&search=product&sort=-price',
+    )
+  })
+
+  it('falls back to the default sort for an invalid sort in the URL', async () => {
+    const api = productsApi(catalog())
+    server.use(...api.handlers)
+    const { user, router } = renderRoute('/products?sort=bogus')
+
+    expect(await screen.findByRole('combobox', { name: 'Sort by' })).toHaveValue('createdAt')
+    await screen.findByRole('list', { name: 'Products' })
+    expect(listQueries(api)).toEqual(['?page=1&pageSize=10'])
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search products' }), 'desk{Enter}')
+    await waitFor(() => {
+      expect(currentPath(router)).toBe('/products?page=1&pageSize=10&search=desk')
+    })
+  })
+
+  it('shows a no-results state with a Clear search action', async () => {
+    signedIn()
+    const api = productsApi(catalog())
+    server.use(...api.handlers)
+    const { user, router } = renderRoute('/products?search=zzz&sort=name')
+
+    expect(
+      await screen.findByRole('heading', { name: 'No products match “zzz”' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'No products yet' })).not.toBeInTheDocument()
+    expect(headerCount()).toBe('0 products found')
+
+    await user.click(screen.getByRole('button', { name: 'Clear search' }))
+
+    await waitFor(() => {
+      expect(currentPath(router)).toBe('/products?page=1&pageSize=10&sort=name')
+    })
+    await waitFor(() => {
+      expect(cardNames()).toEqual(['Desk lamp', 'Keyboard', 'Mouse'])
+    })
+    expect(screen.getByRole('searchbox', { name: 'Search products' })).toHaveValue('')
+  })
+
+  it('shows the API detail when the search is rejected', async () => {
+    const api = productsApi(catalog())
+    server.use(...api.handlers)
+    renderRoute(`/products?search=${'a'.repeat(101)}`)
+
+    expect(
+      await screen.findByRole('heading', { name: "Couldn't load products" }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Search cannot exceed 100 characters.')
+  })
+})

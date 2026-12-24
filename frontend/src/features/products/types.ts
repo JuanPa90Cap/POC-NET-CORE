@@ -25,7 +25,14 @@ export interface PagedResult<T> {
   totalCount: number
 }
 
+/** `sort` values accepted by `GET /api/products` (`-` = descending). */
+export type ProductSort =
+  'name' | '-name' | 'price' | '-price' | 'stock' | '-stock' | 'createdAt' | '-createdAt'
+
 export interface ProductListParams {
   page: number
   pageSize: number
+  /** Trimmed search term; `''` = no filter. */
+  search: string
+  sort: ProductSort
 }
