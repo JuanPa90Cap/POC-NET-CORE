@@ -12,6 +12,12 @@ Branch: `feature/react-frontend` (stacked on `feature/dotnet-poc-baseline`).
 - S7 "mejorar UI para que este mas esleizado y sea responsivo" — flow: design system sync → 3 visual directions in design/ → user picks → implement in frontend/.
 - S8 T5 decisions: direction "02 Top nav + tarjetas"; contrast: "Sí, corregirlos (recomendado)"; low stock: "Sí, con umbral ≤ 10"; search/sort: "Sí, en una tarea aparte después".
 
+- S9 T6 search + sort (user: "sigue con la t6"). Contract, `GET /api/products` adds two optional query params; omitting both keeps today's behavior exactly:
+  - `search`: trimmed; empty/whitespace = no filter; case-insensitive substring match on name OR description; longer than 100 chars → 400 problem detail "Search cannot exceed 100 characters."
+  - `sort`: one of `name`, `-name`, `price`, `-price`, `stock`, `-stock`, `createdAt`, `-createdAt` (`-` = descending); omitted = `createdAt` (current order); ties broken by id; anything else → 400 problem detail "Sort must be one of: name, -name, price, -price, stock, -stock, createdAt, -createdAt."
+  - `totalCount` is the filtered count; paging applies after filter and sort.
+  - Frontend: search box (debounced ~300 ms) and sort select on the products page, both kept in the URL (`search`, `sort`) with `page` reset to 1 on change; no-results state "No products match “<term>”" with a "Clear search" action; Scalar/OpenAPI shows both params.
+
 ## Backend contract (from the existing API, for reference)
 - `POST /api/auth/register` and `POST /api/auth/login`, body `{ email, password }` → 200 `{ accessToken, tokenType: "Bearer", expiresAtUtc }`. Register: 409 detail "Email is already registered."; 400 with Identity password messages (min 8 chars, requires digit, lowercase, uppercase, non-alphanumeric). Login failure: 401 detail "Invalid email or password." (also when locked out).
 - `GET /api/auth/me` (bearer) → `{ userId, email }`.
@@ -28,7 +34,8 @@ Branch: `feature/react-frontend` (stacked on `feature/dotnet-poc-baseline`).
 - [x] T3 S6 — Vite dev proxy, `frontend/Dockerfile` (multi-stage, nginx, SPA fallback, `/api` proxy to api), compose `web` service, README — worker — commit: 385d740
 - [x] T4 S7 — design system sync + 3 visual directions (design/pocnet-ui-refresh/) — worker — commit: 3534280
 - [x] T5 S7,S8 — implement design/pocnet-ui-refresh/02-top-nav-cards.html in frontend/ (responsive, all screens, contrast fixes, low stock ≤10) + tests — worker — commit: b2e64ee
-- [ ] T6 S8 — search + sort: backend `GET /api/products?search=&sort=` + frontend controls + tests — pending, after T5 — commit: _
+- [x] T6a S9 — backend search + sort (Application, repository, controller, unit + integration tests, README) — worker — commit: eb0ef88
+- [x] T6b S9 — frontend search box + sort select + URL state + tests — worker — commit: 62572e0
 
 ## Log
 - L1 "Genrar un UI para usar el backend create, este frontend generalo con reactjs con las mejores practicas del mercado"
@@ -41,3 +48,5 @@ Branch: `feature/react-frontend` (stacked on `feature/dotnet-poc-baseline`).
 - L8 T4 design: synced `design/system.md` + `design/system.html` from `frontend/src/index.css`, `components.json`, `components/ui/**`. Directions in `design/pocnet-ui-refresh/`: `01-sidebar-workspace.html`, `02-top-nav-cards.html`, `03-dense-split-view.html` (manifest `design.json`). Awaiting user pick; none chosen yet.
 - L9 User: "implementa el diseño". Chosen artboard: 02-top-nav-cards.html (handed off via gentle_design implement); 01 and 03 are alternatives. Contrast fixes yes; low stock ≤10 yes; search/sort as a separate later task.
 - L10 T5 verified by parent: lint/typecheck/prettier OK, 71/71 tests, build OK (entry 428 kB); web container rebuilt, serves indigo tokens (--primary oklch(48.8% .243 264.376), radius .75rem). Not checked in a real browser.
+- L11 User: "sigue con la t6". Split into T6a (backend) and T6b (frontend), launched in parallel against the S9 contract.
+- L12 T6 verified by parent: backend 87/87 (incl. new case-insensitive name sort test, RED observed: Alpine Postgres and SQLite sort binary so lowercase names went last; fixed with Name.ToLower()), frontend 80/80, lint/typecheck/prettier OK. Postgres e2e via nginx :3000: search case-insensitive on name+description, trim, sort name/-name/price/-price, both 400 messages exact, OpenAPI lists search+sort, SPA deep link with ?search 200.
