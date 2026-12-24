@@ -1,97 +1,91 @@
+import { PencilIcon } from 'lucide-react'
+import { useId } from 'react'
 import { Link } from 'react-router'
-import { Card, CardContent } from '@/components/ui/card'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { formatDate, formatPrice } from '../format'
 import type { Product } from '../types'
-import { StockLabel } from './StockLabel'
+import { StockBadge, StockCount } from './StockLabel'
 
 interface ProductListProps {
   products: Product[]
+  /** Shows a per-card "Edit" shortcut (signed-in users only). */
+  canEdit?: boolean
   /** True while the next page loads; the current page stays visible but dimmed. */
   isUpdating?: boolean
 }
 
-const productHref = (product: Product) => `/products/${product.id}`
-
-/** Table on wide screens, stacked cards on narrow ones. */
-export function ProductList({ products, isUpdating = false }: ProductListProps) {
+/** Responsive card grid: 1 column on phones, 2 on tablets, 3–4 on desktop. */
+export function ProductList({ products, canEdit = false, isUpdating = false }: ProductListProps) {
   return (
-    <div
+    <ul
+      aria-label="Products"
       aria-busy={isUpdating || undefined}
-      className={cn('transition-opacity', isUpdating && 'opacity-60')}
+      className={cn(
+        'grid grid-cols-1 gap-3 transition-opacity sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4',
+        isUpdating && 'opacity-60',
+      )}
     >
-      <Card className="hidden py-0 md:block">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-1/2 pl-4">Name</TableHead>
-              <TableHead className="text-right">Price</TableHead>
-              <TableHead className="text-right">Stock</TableHead>
-              <TableHead className="pr-4 text-right">Created</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {products.map((product) => (
-              <TableRow key={product.id}>
-                <TableCell className="max-w-0 pl-4">
-                  <Link
-                    to={productHref(product)}
-                    className="block truncate font-medium underline-offset-4 outline-none hover:underline focus-visible:underline"
-                  >
-                    {product.name}
-                  </Link>
-                  {product.description ? (
-                    <p className="truncate text-xs text-muted-foreground">{product.description}</p>
-                  ) : null}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">
-                  {formatPrice(product.price)}
-                </TableCell>
-                <TableCell className="text-right">
-                  <StockLabel stock={product.stock} />
-                </TableCell>
-                <TableCell className="pr-4 text-right text-muted-foreground">
-                  <time dateTime={product.createdAtUtc}>{formatDate(product.createdAtUtc)}</time>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
+      {products.map((product) => (
+        <li key={product.id}>
+          <ProductCard product={product} canEdit={canEdit} />
+        </li>
+      ))}
+    </ul>
+  )
+}
 
-      <ul aria-label="Products" className="grid gap-3 md:hidden">
-        {products.map((product) => (
-          <li key={product.id}>
-            <Card className="relative py-4 transition-colors focus-within:ring-3 focus-within:ring-ring/50 hover:bg-muted/40">
-              <CardContent className="flex flex-col gap-2 px-4">
-                <div className="flex items-start justify-between gap-3">
-                  <Link
-                    to={productHref(product)}
-                    className="min-w-0 truncate font-medium outline-none after:absolute after:inset-0"
-                  >
-                    {product.name}
-                  </Link>
-                  <span className="shrink-0 font-medium tabular-nums">
-                    {formatPrice(product.price)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
-                  <StockLabel stock={product.stock} suffix="in stock" />
-                  <time dateTime={product.createdAtUtc}>{formatDate(product.createdAtUtc)}</time>
-                </div>
-              </CardContent>
-            </Card>
-          </li>
-        ))}
-      </ul>
-    </div>
+function ProductCard({ product, canEdit }: { product: Product; canEdit: boolean }) {
+  const headingId = useId()
+
+  return (
+    <article
+      aria-labelledby={headingId}
+      className={cn(
+        'relative flex h-full flex-col gap-2 rounded-lg bg-card p-4 text-card-foreground shadow-sm ring-1 ring-border transition-shadow',
+        'hover:shadow-md hover:ring-primary has-[[data-card-link]:focus-visible]:shadow-md',
+        // The stretched name link draws its focus indicator on the whole card.
+        'has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-2 has-[[data-card-link]:focus-visible]:outline-ring has-[[data-card-link]:focus-visible]:outline-solid',
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <StockBadge stock={product.stock} />
+        <StockCount stock={product.stock} className="text-xs text-muted-foreground" />
+      </div>
+      <h2 id={headingId} className="text-[0.9375rem] leading-5 font-semibold sm:line-clamp-2">
+        <Link
+          to={`/products/${product.id}`}
+          data-card-link
+          className="break-words after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none"
+        >
+          {product.name}
+        </Link>
+      </h2>
+      {product.description ? (
+        <p className="hidden text-[0.8125rem] leading-[1.15rem] text-muted-foreground sm:line-clamp-2">
+          {product.description}
+        </p>
+      ) : (
+        <p className="hidden text-[0.8125rem] leading-[1.15rem] text-muted-foreground italic sm:block">
+          No description
+        </p>
+      )}
+      <div className="mt-auto flex items-center justify-between gap-2 border-t pt-2.5">
+        <span className="text-xl font-bold tracking-[-0.01em] tabular-nums">
+          {formatPrice(product.price)}
+        </span>
+        {canEdit ? (
+          <Link
+            to={`/products/${product.id}/edit`}
+            aria-label={`Edit ${product.name}`}
+            className="relative z-10 inline-grid size-10 place-items-center rounded-full text-foreground transition-colors hover:bg-primary-soft hover:text-primary"
+          >
+            <PencilIcon aria-hidden className="size-4" />
+          </Link>
+        ) : null}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Added <time dateTime={product.createdAtUtc}>{formatDate(product.createdAtUtc)}</time>
+      </p>
+    </article>
   )
 }

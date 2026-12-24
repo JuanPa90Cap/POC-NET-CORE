@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Spinner } from '@/components/ui/spinner'
 import { FormAlert } from '@/components/form/FormAlert'
+import { initialsFor } from '@/components/layout/nav'
 import { getErrorMessage } from '@/lib/api'
 import { useCurrentUser } from '../hooks'
 
@@ -14,12 +15,22 @@ export function ProfilePage() {
     <>
       <title>Profile · PocNet</title>
       <PageHeader title="Profile" description="Details of the account you are signed in with." />
-      <Card className="max-w-2xl">
-        <CardHeader>
-          <CardTitle>Account</CardTitle>
-          <CardDescription>Information returned by the API for your access token.</CardDescription>
+      <Card className="max-w-2xl gap-0 py-0">
+        <CardHeader className="flex items-center gap-4 border-b px-6 py-5">
+          <span
+            aria-hidden
+            className="grid size-12 shrink-0 place-items-center rounded-full bg-primary-soft text-base font-bold text-primary"
+          >
+            {data ? initialsFor(data.email) : null}
+          </span>
+          <div className="grid gap-0.5">
+            <CardTitle className="text-base font-bold">Account</CardTitle>
+            <CardDescription>
+              Information returned by the API for your access token.
+            </CardDescription>
+          </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-6 py-6">
           {isPending ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Spinner aria-hidden />

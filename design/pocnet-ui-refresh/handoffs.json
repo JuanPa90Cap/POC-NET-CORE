@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "02-top-nav-cards.html",
+  "handoffs": {
+    "02-top-nav-cards.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-24T17:57:43.375Z",
+      "startedAt": "2026-12-24T17:58:07.448Z",
+      "implementedAt": null,
+      "feature": "odd/tasks/react-frontend.md",
+      "note": "Delegated to a worker: implementing in frontend/ (React + Tailwind v4 + shadcn)."
+    }
+  }
+}

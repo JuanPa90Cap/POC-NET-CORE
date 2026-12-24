@@ -35,6 +35,22 @@ describe('ProductDetailPage', () => {
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
 
+  it.each([
+    { stock: 0, status: 'Out of stock' },
+    { stock: 1, status: 'Low stock' },
+    { stock: 10, status: 'Low stock' },
+    { stock: 11, status: 'In stock' },
+  ])('shows "$status" for a stock of $stock', async ({ stock, status }) => {
+    server.use(...productsApi([{ ...product, stock }]).handlers)
+    renderRoute(detailPath)
+
+    expect(await screen.findByRole('heading', { name: 'Desk lamp' })).toBeInTheDocument()
+    expect(screen.getByText(status)).toBeInTheDocument()
+    for (const other of ['Out of stock', 'Low stock', 'In stock'].filter((s) => s !== status)) {
+      expect(screen.queryByText(other)).not.toBeInTheDocument()
+    }
+  })
+
   it('shows a not-found state when the API returns 404', async () => {
     server.use(...productsApi([]).handlers)
     renderRoute(detailPath)
@@ -79,9 +95,9 @@ describe('ProductDetailPage', () => {
     const deletes = api.requestsTo('DELETE', apiPath)
     expect(deletes).toHaveLength(1)
     expect(deletes[0]?.authorization).toBe('Bearer test-token')
-    const table = await screen.findByRole('table')
-    expect(within(table).getByRole('link', { name: 'Product 1' })).toBeInTheDocument()
-    expect(within(table).queryByRole('link', { name: 'Desk lamp' })).not.toBeInTheDocument()
+    const list = await screen.findByRole('list', { name: 'Products' })
+    expect(within(list).getByRole('link', { name: 'Product 1' })).toBeInTheDocument()
+    expect(within(list).queryByRole('link', { name: 'Desk lamp' })).not.toBeInTheDocument()
   })
 
   it('does nothing when the deletion is cancelled', async () => {

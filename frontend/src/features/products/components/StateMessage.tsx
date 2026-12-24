@@ -4,9 +4,12 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Spinner } from '@/components/ui/spinner'
 import { getErrorMessage } from '@/lib/api'
+import { cn } from '@/lib/utils'
 
 interface StateMessageProps {
   icon?: ReactNode
+  /** Color of the icon bubble. */
+  tone?: 'neutral' | 'destructive'
   title: string
   /** Render the title as the page heading (h1) instead of a section heading. */
   asPageHeading?: boolean
@@ -17,6 +20,7 @@ interface StateMessageProps {
 /** Centered empty / error / not-found message inside a card. */
 export function StateMessage({
   icon,
+  tone = 'neutral',
   title,
   asPageHeading = false,
   description,
@@ -25,11 +29,22 @@ export function StateMessage({
   const Heading = asPageHeading ? 'h1' : 'h2'
   return (
     <Card>
-      <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-        {icon}
+      <CardContent className="flex flex-col items-center gap-3 px-6 py-12 text-center sm:py-16">
+        {icon ? (
+          <div
+            className={cn(
+              'mb-1 grid size-14 place-items-center rounded-full [&_svg]:size-7',
+              tone === 'destructive'
+                ? 'bg-destructive/10 text-destructive dark:bg-destructive/20'
+                : 'bg-primary-soft text-primary',
+            )}
+          >
+            {icon}
+          </div>
+        ) : null}
         <Heading
           className={
-            asPageHeading ? 'text-2xl font-semibold tracking-tight' : 'text-lg font-semibold'
+            asPageHeading ? 'text-2xl font-bold tracking-tight' : 'text-lg font-bold tracking-tight'
           }
         >
           {title}
@@ -53,7 +68,8 @@ interface QueryErrorProps {
 export function QueryError({ title, error, onRetry, isRetrying }: QueryErrorProps) {
   return (
     <StateMessage
-      icon={<CircleAlertIcon aria-hidden className="size-10 text-destructive" />}
+      icon={<CircleAlertIcon aria-hidden />}
+      tone="destructive"
       title={title}
       description={<p role="alert">{getErrorMessage(error)}</p>}
       action={

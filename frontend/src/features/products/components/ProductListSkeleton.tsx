@@ -1,25 +1,24 @@
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 
-export function ProductListSkeleton({ rows = 5 }: { rows?: number }) {
+/** Placeholder cards laid out like `ProductList`. */
+export function ProductListSkeleton({ rows = 8 }: { rows?: number }) {
   return (
     <div role="status" aria-label="Loading products">
-      <Card className="gap-0 py-0">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
         {Array.from({ length: rows }, (_, index) => (
-          <div
-            key={index}
-            className="flex items-center justify-between gap-4 border-b px-4 py-3 last:border-b-0"
-          >
-            <div className="flex flex-1 flex-col gap-2">
-              <Skeleton className="h-4 w-1/3" />
-              <Skeleton className="h-3 w-1/2" />
+          <Card key={index} className="gap-3 p-4">
+            <Skeleton className="h-6 w-24 rounded-full" />
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="hidden h-3 w-full sm:block" />
+            <div className="mt-2 flex items-center justify-between border-t pt-3">
+              <Skeleton className="h-6 w-20" />
+              <Skeleton className="size-8 rounded-full" />
             </div>
-            <Skeleton className="h-4 w-16" />
-            <Skeleton className="hidden h-4 w-10 sm:block" />
-            <Skeleton className="hidden h-4 w-24 md:block" />
-          </div>
+            <Skeleton className="h-3 w-28" />
+          </Card>
         ))}
-      </Card>
+      </div>
     </div>
   )
 }
@@ -27,8 +26,8 @@ export function ProductListSkeleton({ rows = 5 }: { rows?: number }) {
 export function ProductDetailSkeleton() {
   return (
     <div role="status" aria-label="Loading product" className="flex flex-col gap-6">
-      <Skeleton className="h-8 w-1/2" />
-      <Card className="gap-4 px-6">
+      <Skeleton className="h-9 w-1/2" />
+      <Card className="max-w-3xl gap-4 p-6">
         <Skeleton className="h-4 w-3/4" />
         <Skeleton className="h-4 w-1/2" />
         <Skeleton className="h-4 w-2/3" />

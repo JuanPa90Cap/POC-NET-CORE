@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { useNavigate } from 'react-router'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card } from '@/components/ui/card'
 import { getErrorMessage } from '@/lib/api'
 import { ProductForm } from '../components/ProductForm'
 import { useCreateProduct } from '../hooks'
@@ -20,22 +20,20 @@ export function ProductCreatePage() {
         title="New product"
         description="Add a product to the catalog."
       />
-      <Card className="max-w-2xl">
-        <CardContent>
-          <ProductForm
-            labelledBy={titleId}
-            defaultValues={EMPTY_PRODUCT_FORM}
-            submitLabel="Create product"
-            cancelTo="/products"
-            isPending={createMutation.isPending}
-            errorMessage={createMutation.isError ? getErrorMessage(createMutation.error) : null}
-            onSubmit={(input) => {
-              createMutation.mutate(input, {
-                onSuccess: (product) => void navigate(`/products/${product.id}`),
-              })
-            }}
-          />
-        </CardContent>
+      <Card className="max-w-2xl gap-0 py-0">
+        <ProductForm
+          labelledBy={titleId}
+          defaultValues={EMPTY_PRODUCT_FORM}
+          submitLabel="Create product"
+          cancelTo="/products"
+          isPending={createMutation.isPending}
+          errorMessage={createMutation.isError ? getErrorMessage(createMutation.error) : null}
+          onSubmit={(input) => {
+            createMutation.mutate(input, {
+              onSuccess: (product) => void navigate(`/products/${product.id}`),
+            })
+          }}
+        />
       </Card>
     </>
   )

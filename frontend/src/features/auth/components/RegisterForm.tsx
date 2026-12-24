@@ -56,7 +56,7 @@ export function RegisterForm({ labelledBy }: { labelledBy: string }) {
           error={errors.confirmPassword?.message}
           {...register('confirmPassword')}
         />
-        <Button type="submit" size="lg" className="w-full" disabled={registerMutation.isPending}>
+        <Button type="submit" className="w-full" disabled={registerMutation.isPending}>
           {registerMutation.isPending ? <Spinner aria-hidden /> : null}
           Create account
         </Button>

@@ -1,4 +1,4 @@
-import { CircleUserIcon, LogOutIcon, UserIcon } from 'lucide-react'
+import { ChevronDownIcon, LogOutIcon, UserIcon } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/features/auth/auth-context'
 import { useCurrentUser } from '@/features/auth/hooks'
+import { initialsFor } from './nav'
 
 /**
  * Signed-in account dropdown. Loaded on demand by `UserMenu` so anonymous visitors do not
@@ -34,9 +35,19 @@ export default function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" aria-label={`Account menu for ${label}`}>
-          <CircleUserIcon aria-hidden />
-          <span className="hidden max-w-48 truncate sm:inline">{label}</span>
+        <Button
+          variant="ghost"
+          aria-label={`Account menu for ${label}`}
+          className="size-11 rounded-full p-0 font-medium md:h-10 md:w-auto md:border-border md:pr-2.5 md:pl-1 md:hover:bg-muted"
+        >
+          <span
+            aria-hidden
+            className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-bold text-primary"
+          >
+            {initialsFor(user?.email)}
+          </span>
+          <span className="hidden max-w-48 truncate md:inline">{label}</span>
+          <ChevronDownIcon aria-hidden className="hidden size-4 md:block" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

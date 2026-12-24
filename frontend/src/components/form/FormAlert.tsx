@@ -6,9 +6,9 @@ export function FormAlert({ message }: { message: string | null | undefined }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+      className="flex items-start gap-2 rounded-lg border border-l-4 border-destructive bg-background px-3 py-2 text-sm text-foreground"
     >
-      <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
       <p>{message}</p>
     </div>
   )

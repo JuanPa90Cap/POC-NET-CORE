@@ -10,7 +10,7 @@ import { DeleteProductDialog } from '../components/DeleteProductDialog'
 import { ProductDetailSkeleton } from '../components/ProductListSkeleton'
 import { ProductNotFound } from '../components/ProductNotFound'
 import { QueryError } from '../components/StateMessage'
-import { StockLabel } from '../components/StockLabel'
+import { StockBadge, StockCount } from '../components/StockLabel'
 
 export function ProductDetailPage() {
   const { productId = '' } = useParams()
@@ -34,13 +34,15 @@ export function ProductDetailPage() {
   return (
     <>
       <title>{`${product.name} · PocNet`}</title>
-      <Button asChild variant="ghost" size="sm" className="mb-4 -ml-2.5">
-        <Link to="/products">
-          <ArrowLeftIcon aria-hidden />
-          All products
-        </Link>
-      </Button>
       <PageHeader
+        before={
+          <Button asChild variant="ghost" size="sm" className="mb-2 -ml-3 text-muted-foreground">
+            <Link to="/products">
+              <ArrowLeftIcon aria-hidden />
+              All products
+            </Link>
+          </Button>
+        }
         title={product.name}
         actions={
           isAuthenticated ? (
@@ -59,8 +61,15 @@ export function ProductDetailPage() {
           ) : null
         }
       />
-      <Card className="max-w-3xl">
-        <CardContent className="flex flex-col gap-6">
+      <Card className="max-w-3xl gap-0 py-0">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-5">
+          <p className="text-xl font-bold tracking-[-0.01em] tabular-nums">
+            <span className="sr-only">Price: </span>
+            <span>{formatPrice(product.price)}</span>
+          </p>
+          <StockBadge stock={product.stock} />
+        </CardContent>
+        <CardContent className="flex flex-col gap-6 px-6 py-6">
           <section aria-label="Description">
             {product.description ? (
               <p className="text-sm leading-relaxed whitespace-pre-line">{product.description}</p>
@@ -69,12 +78,8 @@ export function ProductDetailPage() {
             )}
           </section>
           <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[8rem_1fr]">
-            <dt className="font-medium text-muted-foreground">Price</dt>
-            <dd className="text-base font-semibold tabular-nums">{formatPrice(product.price)}</dd>
             <dt className="font-medium text-muted-foreground">Stock</dt>
-            <dd>
-              <StockLabel stock={product.stock} suffix="in stock" />
-            </dd>
+            <dd>{product.stock > 0 ? <StockCount stock={product.stock} /> : '0 units'}</dd>
             <dt className="font-medium text-muted-foreground">Created</dt>
             <dd>
               <time dateTime={product.createdAtUtc}>{formatDate(product.createdAtUtc)}</time>

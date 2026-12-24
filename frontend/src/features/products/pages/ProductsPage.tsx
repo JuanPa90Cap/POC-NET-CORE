@@ -17,8 +17,8 @@ export function ProductsPage() {
   const { data, error, isPending, isError, isFetching, isPlaceholderData, refetch } =
     useProducts(params)
 
-  const createLink = (label: string) => (
-    <Button asChild>
+  const createLink = (label: string, className?: string) => (
+    <Button asChild className={className}>
       <Link to="/products/new">
         <PlusIcon aria-hidden />
         {label}
@@ -41,7 +41,7 @@ export function ProductsPage() {
   } else if (data.totalCount === 0) {
     content = (
       <StateMessage
-        icon={<PackageIcon aria-hidden className="size-10 text-muted-foreground" />}
+        icon={<PackageIcon aria-hidden />}
         title="No products yet"
         description={
           isAuthenticated
@@ -68,7 +68,11 @@ export function ProductsPage() {
   } else {
     content = (
       <>
-        <ProductList products={data.items} isUpdating={isPlaceholderData} />
+        <ProductList
+          products={data.items}
+          canEdit={isAuthenticated}
+          isUpdating={isPlaceholderData}
+        />
         <ProductsPagination
           page={params.page}
           pageSize={params.pageSize}
@@ -86,8 +90,18 @@ export function ProductsPage() {
       <title>Products · PocNet</title>
       <PageHeader
         title="Products"
-        description="Browse and manage the product catalog."
-        actions={isAuthenticated ? createLink('New product') : null}
+        description={
+          data && !isError ? (
+            <>
+              <span className="tabular-nums">{data.totalCount.toLocaleString('en-US')}</span>
+              {data.totalCount === 1 ? ' product' : ' products'} in the catalog
+            </>
+          ) : (
+            'Browse and manage the product catalog.'
+          )
+        }
+        // On phones the bottom tab bar carries "New product".
+        actions={isAuthenticated ? createLink('New product', 'hidden md:inline-flex') : null}
       />
       {content}
     </>

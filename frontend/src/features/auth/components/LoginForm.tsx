@@ -43,7 +43,7 @@ export function LoginForm({ labelledBy }: { labelledBy: string }) {
           error={errors.password?.message}
           {...register('password')}
         />
-        <Button type="submit" size="lg" className="w-full" disabled={loginMutation.isPending}>
+        <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
           {loginMutation.isPending ? <Spinner aria-hidden /> : null}
           Log in
         </Button>

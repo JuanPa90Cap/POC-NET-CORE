@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card } from '@/components/ui/card'
 import { getErrorMessage } from '@/lib/api'
 import { ProductForm } from '../components/ProductForm'
 import { ProductDetailSkeleton } from '../components/ProductListSkeleton'
@@ -35,23 +35,21 @@ export function ProductEditPage() {
           isRetrying={isFetching}
         />
       ) : (
-        <Card className="max-w-2xl">
-          <CardContent>
-            <ProductForm
-              key={product.id}
-              labelledBy={titleId}
-              defaultValues={toFormValues(product)}
-              submitLabel="Save changes"
-              cancelTo={detailPath}
-              isPending={updateMutation.isPending}
-              errorMessage={updateMutation.isError ? getErrorMessage(updateMutation.error) : null}
-              onSubmit={(input) => {
-                updateMutation.mutate(input, {
-                  onSuccess: () => void navigate(detailPath),
-                })
-              }}
-            />
-          </CardContent>
+        <Card className="max-w-2xl gap-0 py-0">
+          <ProductForm
+            key={product.id}
+            labelledBy={titleId}
+            defaultValues={toFormValues(product)}
+            submitLabel="Save changes"
+            cancelTo={detailPath}
+            isPending={updateMutation.isPending}
+            errorMessage={updateMutation.isError ? getErrorMessage(updateMutation.error) : null}
+            onSubmit={(input) => {
+              updateMutation.mutate(input, {
+                onSuccess: () => void navigate(detailPath),
+              })
+            }}
+          />
         </Card>
       )}
     </>

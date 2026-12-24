@@ -30,7 +30,7 @@ export function LoginPage() {
             Don&apos;t have an account?{' '}
             <Link
               to={registerHref}
-              className="font-medium text-foreground underline-offset-4 hover:underline"
+              className="rounded-sm font-semibold text-primary underline-offset-4 hover:underline"
             >
               Create one
             </Link>

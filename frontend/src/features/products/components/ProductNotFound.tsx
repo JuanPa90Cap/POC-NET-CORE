@@ -9,7 +9,7 @@ export function ProductNotFound() {
       <title>Product not found · PocNet</title>
       <StateMessage
         asPageHeading
-        icon={<PackageXIcon aria-hidden className="size-10 text-muted-foreground" />}
+        icon={<PackageXIcon aria-hidden />}
         title="Product not found"
         description="This product does not exist or has been deleted."
         action={
