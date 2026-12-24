@@ -1,19 +1,95 @@
-import { PackageIcon } from 'lucide-react'
+import { PackageIcon, PlusIcon } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router'
 import { PageHeader } from '@/components/layout/PageHeader'
-import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { useAuth } from '@/features/auth/auth-context'
+import { useProducts } from '../hooks'
+import { parseListParams, toListSearch } from '../list-params'
+import { ProductList } from '../components/ProductList'
+import { ProductListSkeleton } from '../components/ProductListSkeleton'
+import { ProductsPagination } from '../components/ProductsPagination'
+import { QueryError, StateMessage } from '../components/StateMessage'
 
-/** Placeholder until the product catalog screens are implemented. */
 export function ProductsPage() {
+  const { isAuthenticated } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const params = parseListParams(searchParams)
+  const { data, error, isPending, isError, isFetching, isPlaceholderData, refetch } =
+    useProducts(params)
+
+  const createLink = (label: string) => (
+    <Button asChild>
+      <Link to="/products/new">
+        <PlusIcon aria-hidden />
+        {label}
+      </Link>
+    </Button>
+  )
+
+  let content
+  if (isPending) {
+    content = <ProductListSkeleton rows={Math.min(params.pageSize, 8)} />
+  } else if (isError) {
+    content = (
+      <QueryError
+        title="Couldn't load products"
+        error={error}
+        onRetry={() => void refetch()}
+        isRetrying={isFetching}
+      />
+    )
+  } else if (data.totalCount === 0) {
+    content = (
+      <StateMessage
+        icon={<PackageIcon aria-hidden className="size-10 text-muted-foreground" />}
+        title="No products yet"
+        description={
+          isAuthenticated
+            ? 'Add your first product to start building the catalog.'
+            : 'There are no products in the catalog. Log in to add one.'
+        }
+        action={isAuthenticated ? createLink('Create product') : null}
+      />
+    )
+  } else if (data.items.length === 0) {
+    content = (
+      <StateMessage
+        title="This page is empty"
+        description={`There are only ${data.totalCount} products.`}
+        action={
+          <Button asChild variant="outline">
+            <Link to={{ search: toListSearch({ page: 1, pageSize: params.pageSize }) }}>
+              Go to first page
+            </Link>
+          </Button>
+        }
+      />
+    )
+  } else {
+    content = (
+      <>
+        <ProductList products={data.items} isUpdating={isPlaceholderData} />
+        <ProductsPagination
+          page={params.page}
+          pageSize={params.pageSize}
+          totalCount={data.totalCount}
+          onPageSizeChange={(pageSize) => {
+            setSearchParams(toListSearch({ page: 1, pageSize }))
+          }}
+        />
+      </>
+    )
+  }
+
   return (
     <>
       <title>Products · PocNet</title>
-      <PageHeader title="Products" description="Browse and manage the product catalog." />
-      <Card>
-        <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-          <PackageIcon aria-hidden className="size-10 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">The product catalog will appear here.</p>
-        </CardContent>
-      </Card>
+      <PageHeader
+        title="Products"
+        description="Browse and manage the product catalog."
+        actions={isAuthenticated ? createLink('New product') : null}
+      />
+      {content}
     </>
   )
 }
