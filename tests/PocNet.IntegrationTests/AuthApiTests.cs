@@ -174,6 +174,28 @@ public class AuthApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Valid_token_without_sub_is_rejected_and_stores_nothing()
+    {
+        // Signed with the real key, so authentication succeeds; ownership must still fail closed.
+        var token = new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
+            issuer: "pocnet-tests",
+            audience: "pocnet-tests",
+            claims: [new("email", "nosub@example.com")],
+            expires: DateTime.UtcNow.AddMinutes(5),
+            signingCredentials: new SigningCredentials(
+                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(ApiFactory.JwtSigningKey)),
+                SecurityAlgorithms.HmacSha256)));
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var list = await _client.GetAsync("/api/products");
+        var create = await _client.PostAsJsonAsync("/api/products", new CreateProductRequest("X", null, 1m, 1));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, list.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, create.StatusCode);
+        Assert.Equal(0, StoredProductCount());
+    }
+
+    [Fact]
     public async Task Get_by_id_requires_token()
     {
         var writer = await AuthHelper.CreateAuthenticatedClientAsync(_factory);
