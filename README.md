@@ -39,11 +39,17 @@ Application defines interfaces and Infrastructure implements them, so the domain
 | POST | `/api/auth/register` | anonymous → `{ accessToken, tokenType, expiresAtUtc }` |
 | POST | `/api/auth/login` | anonymous |
 | GET | `/api/auth/me` | bearer |
-| GET | `/api/products?page=1&pageSize=20&search=mouse&sort=-price` | anonymous |
-| GET | `/api/products/{id}` | anonymous |
+| GET | `/api/products?page=1&pageSize=20&search=mouse&sort=-price` | bearer |
+| GET | `/api/products/{id}` | bearer |
 | POST | `/api/products` | bearer |
 | PUT | `/api/products/{id}` | bearer |
 | DELETE | `/api/products/{id}` | bearer |
+
+**Product ownership.** Every product belongs to the user who created it: `POST /api/products` takes the owner
+from the token's `sub` claim and ignores any owner sent in the body. Users only see and manage their own products.
+The list, its `totalCount`, `search` and `sort` cover only the caller's products. `GET`/`PUT`/`DELETE` on another
+user's product returns the same `404` problem details as a nonexistent id, and the product is not changed.
+Deleting a user deletes their products (cascade).
 
 List query parameters (all optional; omitting `search` and `sort` returns oldest first):
 
@@ -137,6 +143,10 @@ dotnet tool restore
 dotnet ef migrations add <Name> -p src/PocNet.Infrastructure -s src/PocNet.Infrastructure -o Persistence/Migrations
 dotnet ef migrations script -p src/PocNet.Infrastructure -s src/PocNet.Infrastructure --idempotent
 ```
+
+> **`AddProductOwner` deletes all existing products.** Products created before ownership existed have no owner,
+> so the migration runs `DELETE FROM products;` before adding the required `OwnerId` column (FK to `AspNetUsers`).
+> Rolling it back drops the column but does not restore the deleted products. Back up the table first if you need it.
 
 ## Known trade-offs (POC scope)
 

@@ -9,7 +9,8 @@ namespace PocNet.Api.Controllers;
 /// <summary>
 /// Thin HTTP adapter: maps routes and status codes to use cases.
 /// Errors are thrown by lower layers and translated by <see cref="Errors.ApiExceptionHandler"/>.
-/// Reads are public; writes require a valid bearer token.
+/// Every endpoint requires a valid bearer token and acts only on the caller's own products;
+/// another user's product is reported as 404, exactly like a nonexistent id.
 /// </summary>
 [ApiController]
 [Authorize]
@@ -18,9 +19,9 @@ namespace PocNet.Api.Controllers;
 public sealed class ProductsController(IProductService products) : ControllerBase
 {
     [HttpGet]
-    [AllowAnonymous]
     [ProducesResponseType<PagedResult<ProductDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public Task<PagedResult<ProductDto>> List(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
@@ -30,8 +31,8 @@ public sealed class ProductsController(IProductService products) : ControllerBas
         products.ListAsync(page, pageSize, search, sort, ct);
 
     [HttpGet("{id:guid}", Name = nameof(GetById))]
-    [AllowAnonymous]
     [ProducesResponseType<ProductDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public Task<ProductDto> GetById(Guid id, CancellationToken ct) => products.GetAsync(id, ct);
 

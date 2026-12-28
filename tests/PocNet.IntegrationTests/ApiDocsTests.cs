@@ -70,10 +70,12 @@ public class ApiDocsEnabledTests : IDisposable
         Assert.True(paths.TryGetProperty("/api/products", out var products));
         Assert.False(paths.TryGetProperty("/", out _));
 
-        // Protected operations require the bearer scheme; anonymous ones don't.
-        var postSecurity = products.GetProperty("post").GetProperty("security");
-        Assert.Contains(postSecurity.EnumerateArray(), r => r.TryGetProperty(bearer.Name, out _));
-        Assert.False(products.GetProperty("get").TryGetProperty("security", out _));
+        // Every product operation, reads included, requires the bearer scheme.
+        foreach (var method in new[] { "get", "post" })
+        {
+            var security = products.GetProperty(method).GetProperty("security");
+            Assert.Contains(security.EnumerateArray(), r => r.TryGetProperty(bearer.Name, out _));
+        }
     }
 }
 

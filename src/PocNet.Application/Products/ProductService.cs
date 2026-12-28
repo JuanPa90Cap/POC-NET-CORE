@@ -1,3 +1,4 @@
+using PocNet.Application.Abstractions;
 using PocNet.Application.Common;
 using PocNet.Domain.Products;
 
@@ -13,8 +14,11 @@ public interface IProductService
     Task DeleteAsync(Guid id, CancellationToken ct = default);
 }
 
-/// <summary>Product use cases. Orchestrates domain + persistence; holds no HTTP or EF concerns.</summary>
-public sealed class ProductService(IProductRepository repository, TimeProvider clock) : IProductService
+/// <summary>
+/// Product use cases. Orchestrates domain + persistence; holds no HTTP or EF concerns.
+/// Every operation is scoped to the current user: products are created for them and only theirs are visible.
+/// </summary>
+public sealed class ProductService(IProductRepository repository, TimeProvider clock, ICurrentUser currentUser) : IProductService
 {
     public const int MaxPageSize = 100;
     public const int MaxSearchLength = 100;
@@ -44,8 +48,9 @@ public sealed class ProductService(IProductRepository repository, TimeProvider c
             throw new ValidationException($"Page size must be between 1 and {MaxPageSize}.");
 
         var query = ToQuery(search, sort);
-        var items = await repository.ListAsync(query, (page - 1) * pageSize, pageSize, ct);
-        var total = await repository.CountAsync(query.Search, ct);
+        var ownerId = currentUser.UserId;
+        var items = await repository.ListAsync(ownerId, query, (page - 1) * pageSize, pageSize, ct);
+        var total = await repository.CountAsync(ownerId, query.Search, ct);
         return new PagedResult<ProductDto>(items.Select(ProductDto.From).ToList(), page, pageSize, total);
     }
 
@@ -54,7 +59,7 @@ public sealed class ProductService(IProductRepository repository, TimeProvider c
 
     public async Task<ProductDto> CreateAsync(CreateProductRequest request, CancellationToken ct = default)
     {
-        var product = Product.Create(request.Name, request.Description, request.Price, request.Stock, Now);
+        var product = Product.Create(currentUser.UserId, request.Name, request.Description, request.Price, request.Stock, Now);
         repository.Add(product);
         await repository.SaveChangesAsync(ct);
         return ProductDto.From(product);
@@ -94,6 +99,8 @@ public sealed class ProductService(IProductRepository repository, TimeProvider c
 
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
+    // Another user's product gets the same NotFoundException as a missing one, so ids cannot be probed.
     private async Task<Product> FindAsync(Guid id, CancellationToken ct) =>
-        await repository.GetByIdAsync(id, ct) ?? throw new NotFoundException($"Product '{id}' was not found.");
+        await repository.GetByIdAsync(id, currentUser.UserId, ct)
+            ?? throw new NotFoundException($"Product '{id}' was not found.");
 }

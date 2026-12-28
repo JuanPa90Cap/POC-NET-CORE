@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PocNet.Domain.Products;
+using PocNet.Infrastructure.Identity;
 
 namespace PocNet.Infrastructure.Persistence.Configurations;
 
@@ -18,5 +19,14 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.Stock).IsRequired();
         builder.Property(p => p.CreatedAtUtc).IsRequired();
         builder.HasIndex(p => p.Name);
+
+        // Owner = Identity user id. No max length, matching AspNetUsers.Id (text) so the FK columns agree.
+        // Deleting a user deletes their products; no navigation keeps Identity out of the domain.
+        builder.Property(p => p.OwnerId).IsRequired();
+        builder.HasIndex(p => p.OwnerId);
+        builder.HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(p => p.OwnerId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

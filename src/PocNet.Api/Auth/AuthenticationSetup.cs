@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using PocNet.Application.Abstractions;
 using PocNet.Infrastructure.Auth;
 
 namespace PocNet.Api.Auth;
@@ -33,6 +34,10 @@ internal static class AuthenticationSetup
             });
 
         services.AddAuthorization();
+
+        // Exposes the token's user to the application layer (product ownership).
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUser, HttpCurrentUser>();
         return services;
     }
 }

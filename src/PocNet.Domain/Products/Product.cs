@@ -12,6 +12,9 @@ public sealed class Product
     public const int DescriptionMaxLength = 2000;
 
     public Guid Id { get; private set; }
+
+    /// <summary>Id of the user who created the product. Set once on creation; never changes.</summary>
+    public string OwnerId { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public string? Description { get; private set; }
     public decimal Price { get; private set; }
@@ -22,9 +25,12 @@ public sealed class Product
     // Required by EF Core for materialization.
     private Product() { }
 
-    public static Product Create(string name, string? description, decimal price, int stock, DateTime nowUtc)
+    public static Product Create(string ownerId, string name, string? description, decimal price, int stock, DateTime nowUtc)
     {
-        var product = new Product { Id = Guid.NewGuid(), CreatedAtUtc = nowUtc };
+        if (string.IsNullOrWhiteSpace(ownerId))
+            throw new DomainException("Product owner is required.");
+
+        var product = new Product { Id = Guid.NewGuid(), OwnerId = ownerId, CreatedAtUtc = nowUtc };
         product.Apply(name, description, price, stock);
         return product;
     }

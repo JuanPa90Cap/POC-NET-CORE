@@ -6,18 +6,21 @@ namespace PocNet.Infrastructure.Persistence;
 
 internal sealed class ProductRepository(AppDbContext db) : IProductRepository
 {
-    public Task<Product?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
-        db.Products.FirstOrDefaultAsync(p => p.Id == id, ct);
+    public Task<Product?> GetByIdAsync(Guid id, string ownerId, CancellationToken ct = default) =>
+        db.Products.FirstOrDefaultAsync(p => p.Id == id && p.OwnerId == ownerId, ct);
 
     // Ties are broken by id: a stable, total ordering is required for deterministic paging.
-    public async Task<IReadOnlyList<Product>> ListAsync(ProductListQuery query, int skip, int take, CancellationToken ct = default) =>
-        await Order(Filter(db.Products.AsNoTracking(), query.Search), query)
+    public async Task<IReadOnlyList<Product>> ListAsync(string ownerId, ProductListQuery query, int skip, int take, CancellationToken ct = default) =>
+        await Order(Filter(OwnedBy(db.Products.AsNoTracking(), ownerId), query.Search), query)
             .ThenBy(p => p.Id)
             .Skip(skip).Take(take)
             .ToListAsync(ct);
 
-    public Task<int> CountAsync(string? search, CancellationToken ct = default) =>
-        Filter(db.Products, search).CountAsync(ct);
+    public Task<int> CountAsync(string ownerId, string? search, CancellationToken ct = default) =>
+        Filter(OwnedBy(db.Products, ownerId), search).CountAsync(ct);
+
+    private static IQueryable<Product> OwnedBy(IQueryable<Product> products, string ownerId) =>
+        products.Where(p => p.OwnerId == ownerId);
 
     public void Add(Product product) => db.Products.Add(product);
 

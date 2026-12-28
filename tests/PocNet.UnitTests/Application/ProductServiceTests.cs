@@ -1,3 +1,4 @@
+using PocNet.Application.Abstractions;
 using PocNet.Application.Common;
 using PocNet.Application.Products;
 using PocNet.Domain.Common;
@@ -9,9 +10,90 @@ public class ProductServiceTests
 {
     private readonly FakeProductRepository _repository = new();
     private readonly FixedTimeProvider _clock = new(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero));
+    private readonly FakeCurrentUser _currentUser = new("user-a");
     private readonly ProductService _sut;
 
-    public ProductServiceTests() => _sut = new ProductService(_repository, _clock);
+    public ProductServiceTests() => _sut = new ProductService(_repository, _clock, _currentUser);
+
+    private Product AddForeignProduct(string name = "Foreign")
+    {
+        var product = Product.Create("user-b", name, "theirs", 7m, 3, _clock.GetUtcNow().UtcDateTime);
+        _repository.Items.Add(product);
+        return product;
+    }
+
+    [Fact]
+    public async Task CreateAsync_sets_owner_from_current_user()
+    {
+        var dto = await _sut.CreateAsync(new CreateProductRequest("Keyboard", null, 50m, 3));
+
+        var stored = Assert.Single(_repository.Items);
+        Assert.Equal(dto.Id, stored.Id);
+        Assert.Equal("user-a", stored.OwnerId);
+    }
+
+    [Fact]
+    public async Task ListAsync_passes_current_user_to_list_and_count_and_returns_only_own_products()
+    {
+        AddForeignProduct("Foreign mouse");
+        await _sut.CreateAsync(new CreateProductRequest("Own mouse", null, 1m, 0));
+
+        var page = await _sut.ListAsync(1, 20, search: "mouse");
+
+        Assert.Equal("user-a", _repository.LastListOwner);
+        Assert.Equal("user-a", _repository.LastCountOwner);
+        Assert.Equal(1, page.TotalCount);
+        Assert.Equal(["Own mouse"], page.Items.Select(p => p.Name));
+    }
+
+    [Fact]
+    public async Task GetAsync_foreign_product_throws_same_not_found_as_unknown_id()
+    {
+        var foreign = AddForeignProduct();
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _sut.GetAsync(foreign.Id));
+
+        Assert.Equal($"Product '{foreign.Id}' was not found.", ex.Message);
+        Assert.Equal("user-a", _repository.LastGetOwner);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_foreign_product_throws_not_found_and_leaves_it_unchanged()
+    {
+        var foreign = AddForeignProduct();
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() =>
+            _sut.UpdateAsync(foreign.Id, new UpdateProductRequest("Hijacked", null, 0m, 0)));
+
+        Assert.Equal($"Product '{foreign.Id}' was not found.", ex.Message);
+        Assert.Equal("Foreign", foreign.Name);
+        Assert.Equal(7m, foreign.Price);
+        Assert.Null(foreign.UpdatedAtUtc);
+        Assert.Equal("user-b", foreign.OwnerId);
+        Assert.Equal(0, _repository.SaveCount);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_foreign_product_throws_not_found_and_keeps_it()
+    {
+        var foreign = AddForeignProduct();
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _sut.DeleteAsync(foreign.Id));
+
+        Assert.Equal($"Product '{foreign.Id}' was not found.", ex.Message);
+        Assert.Contains(foreign, _repository.Items);
+        Assert.Equal(0, _repository.SaveCount);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_keeps_owner()
+    {
+        var created = await _sut.CreateAsync(new CreateProductRequest("Mouse", null, 10m, 1));
+
+        await _sut.UpdateAsync(created.Id, new UpdateProductRequest("Mouse Pro", null, 20m, 2));
+
+        Assert.Equal("user-a", Assert.Single(_repository.Items).OwnerId);
+    }
 
     [Fact]
     public async Task CreateAsync_persists_product_and_returns_dto()
@@ -201,26 +283,38 @@ public class ProductServiceTests
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
+    private sealed class FakeCurrentUser(string userId) : ICurrentUser
+    {
+        public string UserId { get; } = userId;
+    }
+
     private sealed class FakeProductRepository : IProductRepository
     {
         public List<Product> Items { get; } = [];
         public int SaveCount { get; private set; }
 
-        public Task<Product?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
-            Task.FromResult(Items.FirstOrDefault(p => p.Id == id));
+        public Task<Product?> GetByIdAsync(Guid id, string ownerId, CancellationToken ct = default)
+        {
+            LastGetOwner = ownerId;
+            return Task.FromResult(Items.FirstOrDefault(p => p.Id == id && p.OwnerId == ownerId));
+        }
 
         public ProductListQuery? LastQuery { get; private set; }
         public string? LastCountSearch { get; private set; }
+        public string? LastGetOwner { get; private set; }
+        public string? LastListOwner { get; private set; }
+        public string? LastCountOwner { get; private set; }
         public int ListCalls { get; private set; }
         public int CountCalls { get; private set; }
 
         // Mirrors the real repository's contract: case-insensitive filter on name or description,
         // then order. LINQ OrderBy is stable, so ties keep insertion order (the real one breaks them by id).
-        public Task<IReadOnlyList<Product>> ListAsync(ProductListQuery query, int skip, int take, CancellationToken ct = default)
+        public Task<IReadOnlyList<Product>> ListAsync(string ownerId, ProductListQuery query, int skip, int take, CancellationToken ct = default)
         {
             ListCalls++;
             LastQuery = query;
-            var filtered = Filter(query.Search);
+            LastListOwner = ownerId;
+            var filtered = Filter(ownerId, query.Search);
             Func<Product, object> key = query.SortBy switch
             {
                 ProductSortField.Name => p => p.Name,
@@ -232,17 +326,18 @@ public class ProductServiceTests
             return Task.FromResult<IReadOnlyList<Product>>(ordered.Skip(skip).Take(take).ToList());
         }
 
-        public Task<int> CountAsync(string? search, CancellationToken ct = default)
+        public Task<int> CountAsync(string ownerId, string? search, CancellationToken ct = default)
         {
             CountCalls++;
             LastCountSearch = search;
-            return Task.FromResult(Filter(search).Count());
+            LastCountOwner = ownerId;
+            return Task.FromResult(Filter(ownerId, search).Count());
         }
 
-        private IEnumerable<Product> Filter(string? search) =>
+        private IEnumerable<Product> Filter(string ownerId, string? search) =>
             search is null
-                ? Items
-                : Items.Where(p =>
+                ? Items.Where(p => p.OwnerId == ownerId)
+                : Items.Where(p => p.OwnerId == ownerId).Where(p =>
                     p.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                     (p.Description?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false));
 

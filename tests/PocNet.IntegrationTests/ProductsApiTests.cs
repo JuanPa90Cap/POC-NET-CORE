@@ -12,14 +12,16 @@ namespace PocNet.IntegrationTests;
 public class ProductsApiTests : IDisposable
 {
     private readonly ApiFactory _factory = new();
-    private readonly HttpClient _client;
+    private readonly HttpClient _anonymous;
+    private HttpClient? _writer;
 
-    public ProductsApiTests() => _client = _factory.CreateClient();
+    public ProductsApiTests() => _anonymous = _factory.CreateClient();
 
     public void Dispose() => _factory.Dispose();
 
-    // Writes require a bearer token; reads stay anonymous (_client).
-    private Task<HttpClient> WriterAsync() => AuthHelper.CreateAuthenticatedClientAsync(_factory);
+    // Reads and writes require a bearer token and only see the caller's products, so every
+    // request in a test goes through the same user (registered once per test).
+    private async Task<HttpClient> WriterAsync() => _writer ??= await AuthHelper.CreateAuthenticatedClientAsync(_factory);
 
     [Fact]
     public async Task Post_creates_product_and_returns_201_with_location()
@@ -34,7 +36,7 @@ public class ProductsApiTests : IDisposable
         Assert.Equal("Keyboard", created.Name);
         Assert.Equal($"/api/products/{created.Id}", response.Headers.Location?.AbsolutePath);
 
-        var fetched = await _client.GetFromJsonAsync<ProductDto>(response.Headers.Location);
+        var fetched = await (await WriterAsync()).GetFromJsonAsync<ProductDto>(response.Headers.Location);
         Assert.Equal(created, fetched);
     }
 
@@ -50,7 +52,7 @@ public class ProductsApiTests : IDisposable
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
         Assert.Equal("Price cannot be negative.", problem?.Detail);
 
-        var page = await _client.GetFromJsonAsync<PagedResult<ProductDto>>("/api/products");
+        var page = await (await WriterAsync()).GetFromJsonAsync<PagedResult<ProductDto>>("/api/products");
         Assert.Equal(0, page?.TotalCount);
     }
 
@@ -59,7 +61,7 @@ public class ProductsApiTests : IDisposable
     {
         var id = Guid.NewGuid();
 
-        var response = await _client.GetAsync($"/api/products/{id}");
+        var response = await (await WriterAsync()).GetAsync($"/api/products/{id}");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
@@ -73,8 +75,8 @@ public class ProductsApiTests : IDisposable
         foreach (var name in new[] { "Charlie", "alpha", "Bravo" })
             (await writer.PostAsJsonAsync("/api/products", new CreateProductRequest(name, null, 1m, 1))).EnsureSuccessStatusCode();
 
-        var asc = await _client.GetFromJsonAsync<PagedResult<ProductDto>>("/api/products?sort=name");
-        var desc = await _client.GetFromJsonAsync<PagedResult<ProductDto>>("/api/products?sort=-name");
+        var asc = await (await WriterAsync()).GetFromJsonAsync<PagedResult<ProductDto>>("/api/products?sort=name");
+        var desc = await (await WriterAsync()).GetFromJsonAsync<PagedResult<ProductDto>>("/api/products?sort=-name");
 
         Assert.Equal(["alpha", "Bravo", "Charlie"], asc!.Items.Select(p => p.Name));
         Assert.Equal(["Charlie", "Bravo", "alpha"], desc!.Items.Select(p => p.Name));
@@ -87,7 +89,7 @@ public class ProductsApiTests : IDisposable
         for (var i = 0; i < 3; i++)
             (await writer.PostAsJsonAsync("/api/products", new CreateProductRequest($"P{i}", null, 1m, 1))).EnsureSuccessStatusCode();
 
-        var page = await _client.GetFromJsonAsync<PagedResult<ProductDto>>("/api/products?page=2&pageSize=2");
+        var page = await (await WriterAsync()).GetFromJsonAsync<PagedResult<ProductDto>>("/api/products?page=2&pageSize=2");
 
         Assert.NotNull(page);
         Assert.Equal(3, page.TotalCount);
@@ -97,7 +99,7 @@ public class ProductsApiTests : IDisposable
     [Fact]
     public async Task Get_list_with_invalid_page_size_returns_400()
     {
-        var response = await _client.GetAsync("/api/products?pageSize=500");
+        var response = await (await WriterAsync()).GetAsync("/api/products?pageSize=500");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
@@ -125,7 +127,7 @@ public class ProductsApiTests : IDisposable
             new CreateProductRequest("Apple", null, 10m, 3),
             new CreateProductRequest("Mango", null, 20m, 2));
 
-        var page = await _client.GetFromJsonAsync<PagedResult<ProductDto>>("/api/products");
+        var page = await (await WriterAsync()).GetFromJsonAsync<PagedResult<ProductDto>>("/api/products");
 
         Assert.NotNull(page);
         Assert.Equal(1, page.Page);
@@ -143,19 +145,19 @@ public class ProductsApiTests : IDisposable
             new CreateProductRequest("Keyboard", "Ships with a mouse pad", 20m, 1),
             new CreateProductRequest("Monitor", "27 inch", 30m, 1));
 
-        var page = await _client.GetFromJsonAsync<PagedResult<ProductDto>>("/api/products?search=%20mOuSe%20&pageSize=1");
+        var page = await (await WriterAsync()).GetFromJsonAsync<PagedResult<ProductDto>>("/api/products?search=%20mOuSe%20&pageSize=1");
 
         Assert.NotNull(page);
         Assert.Equal(2, page.TotalCount);
         Assert.Equal(["Red MOUSE"], page.Items.Select(p => p.Name));
 
-        var second = await _client.GetFromJsonAsync<PagedResult<ProductDto>>("/api/products?search=mouse&page=2&pageSize=1");
+        var second = await (await WriterAsync()).GetFromJsonAsync<PagedResult<ProductDto>>("/api/products?search=mouse&page=2&pageSize=1");
         Assert.Equal(["Keyboard"], second?.Items.Select(p => p.Name));
 
-        var all = await _client.GetFromJsonAsync<PagedResult<ProductDto>>("/api/products?search=%20%20");
+        var all = await (await WriterAsync()).GetFromJsonAsync<PagedResult<ProductDto>>("/api/products?search=%20%20");
         Assert.Equal(3, all?.TotalCount);
 
-        var none = await _client.GetFromJsonAsync<PagedResult<ProductDto>>("/api/products?search=tablet");
+        var none = await (await WriterAsync()).GetFromJsonAsync<PagedResult<ProductDto>>("/api/products?search=tablet");
         Assert.Equal(0, none?.TotalCount);
         Assert.Empty(none!.Items);
     }
@@ -173,7 +175,7 @@ public class ProductsApiTests : IDisposable
             new CreateProductRequest("Pricey", null, 120.25m, 10),
             new CreateProductRequest("Middle", null, 20m, 20));
 
-        var page = await _client.GetFromJsonAsync<PagedResult<ProductDto>>($"/api/products?sort={sort}");
+        var page = await (await WriterAsync()).GetFromJsonAsync<PagedResult<ProductDto>>($"/api/products?sort={sort}");
 
         Assert.Equal(expected, page?.Items.Select(p => p.Name));
     }
@@ -186,7 +188,7 @@ public class ProductsApiTests : IDisposable
             new CreateProductRequest("B", null, 1m, 1),
             new CreateProductRequest("C", null, 1m, 1));
 
-        var page = await _client.GetFromJsonAsync<PagedResult<ProductDto>>("/api/products?sort=-price");
+        var page = await (await WriterAsync()).GetFromJsonAsync<PagedResult<ProductDto>>("/api/products?sort=-price");
 
         Assert.Equal(created.OrderBy(p => p.Id).Select(p => p.Id), page?.Items.Select(p => p.Id));
     }
@@ -199,7 +201,7 @@ public class ProductsApiTests : IDisposable
     {
         await SeedAsync(new CreateProductRequest("Keep", null, 1m, 1));
 
-        var response = await _client.GetAsync(url);
+        var response = await (await WriterAsync()).GetAsync(url);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -207,7 +209,7 @@ public class ProductsApiTests : IDisposable
         Assert.Equal(400, problem?.Status);
         Assert.Equal(detail, problem?.Detail);
 
-        var page = await _client.GetFromJsonAsync<PagedResult<ProductDto>>("/api/products");
+        var page = await (await WriterAsync()).GetFromJsonAsync<PagedResult<ProductDto>>("/api/products");
         Assert.Equal(1, page?.TotalCount);
     }
 
@@ -217,7 +219,7 @@ public class ProductsApiTests : IDisposable
     [Fact]
     public async Task Get_list_accepts_search_of_exactly_100_characters()
     {
-        var response = await _client.GetAsync("/api/products?search=" + Search101[..100]);
+        var response = await (await WriterAsync()).GetAsync("/api/products?search=" + Search101[..100]);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -252,13 +254,13 @@ public class ProductsApiTests : IDisposable
 
         var delete = await writer.DeleteAsync($"/api/products/{created.Id}");
         Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/products/{created.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await (await WriterAsync()).GetAsync($"/api/products/{created.Id}")).StatusCode);
     }
 
     [Fact]
     public async Task Health_endpoint_reports_healthy()
     {
-        var response = await _client.GetAsync("/health");
+        var response = await _anonymous.GetAsync("/health");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());

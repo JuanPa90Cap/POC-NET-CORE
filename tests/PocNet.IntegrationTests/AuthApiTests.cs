@@ -6,7 +6,9 @@ using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using PocNet.Application.Auth;
+using Microsoft.Extensions.DependencyInjection;
 using PocNet.Application.Products;
+using PocNet.Infrastructure.Persistence;
 using PocNet.IntegrationTests.Infrastructure;
 
 namespace PocNet.IntegrationTests;
@@ -119,8 +121,7 @@ public class AuthApiTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, create.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, update.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, delete.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/products")).StatusCode);
-        Assert.Contains("\"totalCount\":0", await _client.GetStringAsync("/api/products"));
+        Assert.Equal(0, StoredProductCount());
     }
 
     [Fact]
@@ -169,18 +170,25 @@ public class AuthApiTests : IDisposable
         var response = await _client.PostAsJsonAsync("/api/products", new CreateProductRequest("X", null, 1m, 1));
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        _client.DefaultRequestHeaders.Authorization = null;
-        Assert.Contains("\"totalCount\":0", await _client.GetStringAsync("/api/products"));
+        Assert.Equal(0, StoredProductCount());
     }
 
     [Fact]
-    public async Task Get_by_id_is_anonymous()
+    public async Task Get_by_id_requires_token()
     {
         var writer = await AuthHelper.CreateAuthenticatedClientAsync(_factory);
         var created = await (await writer.PostAsJsonAsync("/api/products", new CreateProductRequest("Pen", null, 1m, 1)))
             .Content.ReadFromJsonAsync<ProductDto>();
 
-        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/products/{created!.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync($"/api/products/{created!.Id}")).StatusCode);
+        Assert.Equal(created, await writer.GetFromJsonAsync<ProductDto>($"/api/products/{created.Id}"));
+    }
+
+    // Products are per-user, so no API call can see every stored product; count them in the database.
+    private int StoredProductCount()
+    {
+        using var scope = _factory.Services.CreateScope();
+        return scope.ServiceProvider.GetRequiredService<AppDbContext>().Products.Count();
     }
 
     [Fact]

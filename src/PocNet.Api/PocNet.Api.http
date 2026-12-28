@@ -3,8 +3,9 @@
 ### Health
 GET {{host}}/health
 
-### List products (paged)
+### List my products (paged)
 GET {{host}}/api/products?page=1&pageSize=20
+Authorization: Bearer {{login.response.body.accessToken}}
 
 ### Create product
 POST {{host}}/api/products
@@ -13,8 +14,9 @@ Authorization: Bearer {{login.response.body.accessToken}}
 
 { "name": "Keyboard", "description": "Mechanical", "price": 49.99, "stock": 10 }
 
-### Get by id (replace the id)
+### Get by id (replace the id; another user's product returns 404)
 GET {{host}}/api/products/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{login.response.body.accessToken}}
 
 ### Register (returns accessToken)
 POST {{host}}/api/auth/register
