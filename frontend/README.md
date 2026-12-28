@@ -2,6 +2,11 @@
 
 React SPA for the PocNet API (auth + products).
 
+Every product page (`/products`, `/products/:id`, create and edit) requires login: anonymous
+visitors are sent to `/login?redirect=…` and return there after logging in. The API only returns
+the signed-in user's own products, so the list, search, sort and paging cover just those. Login and
+register are the only public pages; the app navigation is shown to signed-in users only.
+
 Stack: Vite, React, TypeScript (strict), React Router, TanStack Query, react-hook-form + zod,
 Tailwind CSS + shadcn/ui, Vitest + Testing Library + MSW, ESLint + Prettier.
 

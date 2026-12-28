@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { SESSION_STORAGE_KEY } from '@/lib/session/session-store'
 import { makeSession } from '@/test/fixtures'
 import { currentPath, renderRoute } from '@/test/render'
@@ -21,8 +21,11 @@ function signedIn() {
   server.use(meHandler())
 }
 
+// Product pages require login (anonymous redirects are covered in ProtectedRoute.test.tsx).
+beforeEach(signedIn)
+
 describe('ProductDetailPage', () => {
-  it('shows the product read-only to anonymous users', async () => {
+  it('shows the product details', async () => {
     server.use(...productsApi([product]).handlers)
     renderRoute(detailPath)
 
@@ -31,8 +34,6 @@ describe('ProductDetailPage', () => {
     expect(screen.getByText('$49.99')).toBeInTheDocument()
     expect(screen.getByText('7 in stock')).toBeInTheDocument()
     expect(screen.getByText('Jan 15, 2025')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
   })
 
   it.each([
@@ -62,8 +63,7 @@ describe('ProductDetailPage', () => {
     )
   })
 
-  it('shows edit and delete actions when authenticated', async () => {
-    signedIn()
+  it('shows edit and delete actions', async () => {
     server.use(...productsApi([product]).handlers)
     renderRoute(detailPath)
 
@@ -75,7 +75,6 @@ describe('ProductDetailPage', () => {
   })
 
   it('asks for confirmation, deletes and returns to the list', async () => {
-    signedIn()
     const others = makeProducts(2)
     const api = productsApi([product, ...others])
     server.use(...api.handlers)
@@ -101,7 +100,6 @@ describe('ProductDetailPage', () => {
   })
 
   it('does nothing when the deletion is cancelled', async () => {
-    signedIn()
     const api = productsApi([product])
     server.use(...api.handlers)
     const { user, router } = renderRoute(detailPath)
@@ -118,7 +116,6 @@ describe('ProductDetailPage', () => {
   })
 
   it('returns to the list when the product was already deleted (404)', async () => {
-    signedIn()
     const api = productsApi([product])
     server.use(...api.handlers)
     const { user, router } = renderRoute(detailPath)

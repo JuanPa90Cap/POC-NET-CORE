@@ -18,6 +18,7 @@ async function tabBar() {
 
 describe('App shell navigation', () => {
   it('renders a mobile tab bar linking to Products and Profile, marking the current page', async () => {
+    signedIn()
     server.use(...productsApi([]).handlers)
     renderRoute('/products')
 
@@ -28,11 +29,22 @@ describe('App shell navigation', () => {
     const profile = within(tabs).getByRole('link', { name: 'Profile' })
     expect(profile).toHaveAttribute('href', '/profile')
     expect(profile).not.toHaveAttribute('aria-current')
-    // Write actions stay hidden from anonymous visitors.
-    expect(within(tabs).queryByRole('link', { name: 'New product' })).not.toBeInTheDocument()
+  })
+
+  it('hides the app navigation from anonymous visitors, since every destination needs login', async () => {
+    renderRoute('/login')
+
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Main (mobile)' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Products' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'New product' })).not.toBeInTheDocument()
+    // The logo stays as the way home (it resolves to login for anonymous visitors).
+    expect(screen.getByRole('link', { name: 'PocNet' })).toHaveAttribute('href', '/')
   })
 
   it('keeps Products current on a product detail page', async () => {
+    signedIn()
     const product = makeProduct()
     server.use(...productsApi([product]).handlers)
     renderRoute(`/products/${product.id}`)
@@ -76,6 +88,7 @@ describe('App shell navigation', () => {
   })
 
   it('keeps the desktop "Main" navigation with the current page marked', async () => {
+    signedIn()
     server.use(...productsApi([]).handlers)
     renderRoute('/products')
 

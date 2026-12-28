@@ -16,7 +16,9 @@ export const appRoutes: RouteObject[] = [
     children: [
       { index: true, element: <Navigate to="/products" replace /> },
       {
+        // Every product page requires login: the API only serves the signed-in user's products.
         path: 'products',
+        element: <ProtectedRoute />,
         children: [
           {
             index: true,
@@ -32,23 +34,18 @@ export const appRoutes: RouteObject[] = [
             }),
           },
           {
-            element: <ProtectedRoute />,
-            children: [
-              {
-                path: 'new',
-                lazy: async () => ({
-                  Component: (await import('@/features/products/pages/ProductCreatePage'))
-                    .ProductCreatePage,
-                }),
-              },
-              {
-                path: ':productId/edit',
-                lazy: async () => ({
-                  Component: (await import('@/features/products/pages/ProductEditPage'))
-                    .ProductEditPage,
-                }),
-              },
-            ],
+            path: 'new',
+            lazy: async () => ({
+              Component: (await import('@/features/products/pages/ProductCreatePage'))
+                .ProductCreatePage,
+            }),
+          },
+          {
+            path: ':productId/edit',
+            lazy: async () => ({
+              Component: (await import('@/features/products/pages/ProductEditPage'))
+                .ProductEditPage,
+            }),
           },
         ],
       },

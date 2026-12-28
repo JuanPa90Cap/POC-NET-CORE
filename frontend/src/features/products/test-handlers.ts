@@ -99,7 +99,8 @@ export function productsApi(initial: Product[] = []) {
     // S9: optional `search` (name or description, case-insensitive) and `sort`; paging applies
     // after both. Without `sort` the in-memory insertion order is kept (stands in for createdAt).
     http.get(apiUrl('/api/products'), async ({ request }) => {
-      const { url } = await record(request)
+      const { url, authorization } = await record(request)
+      if (!authorization) return unauthorized()
       const page = Number(url.searchParams.get('page') ?? '1')
       const pageSize = Number(url.searchParams.get('pageSize') ?? '20')
       const search = (url.searchParams.get('search') ?? '').trim()
@@ -127,7 +128,8 @@ export function productsApi(initial: Product[] = []) {
       return HttpResponse.json(body)
     }),
     http.get(apiUrl('/api/products/:id'), async ({ request, params }) => {
-      await record(request)
+      const { authorization } = await record(request)
+      if (!authorization) return unauthorized()
       const product = products.find((p) => p.id === params.id)
       return product ? HttpResponse.json(product) : notFound(String(params.id))
     }),

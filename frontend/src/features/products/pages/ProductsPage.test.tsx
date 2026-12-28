@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { SESSION_STORAGE_KEY } from '@/lib/session/session-store'
 import { makeSession, PROBLEM_HEADERS, problem } from '@/test/fixtures'
 import { currentPath, renderRoute } from '@/test/render'
@@ -12,6 +12,9 @@ function signedIn() {
   sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(makeSession()))
   server.use(meHandler())
 }
+
+// Product pages require login (anonymous redirects are covered in ProtectedRoute.test.tsx).
+beforeEach(signedIn)
 
 function listParams(api: ReturnType<typeof productsApi>) {
   return api
@@ -95,17 +98,7 @@ describe('ProductsPage', () => {
     expect(listParams(api)).toEqual(['page=1&pageSize=10'])
   })
 
-  it('shows a read-only empty state to anonymous users', async () => {
-    server.use(...productsApi([]).handlers)
-    renderRoute('/products')
-
-    expect(await screen.findByRole('heading', { name: 'No products yet' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Create product' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'New product' })).not.toBeInTheDocument()
-  })
-
-  it('offers a create action in the empty state when authenticated', async () => {
-    signedIn()
+  it('offers a create action in the empty state', async () => {
     server.use(...productsApi([]).handlers)
     renderRoute('/products')
 
@@ -118,16 +111,6 @@ describe('ProductsPage', () => {
     expect(
       within(screen.getByRole('main')).getByRole('link', { name: 'New product' }),
     ).toHaveAttribute('href', '/products/new')
-  })
-
-  it('hides write actions from anonymous users when there are products', async () => {
-    server.use(...productsApi(makeProducts(2)).handlers)
-    renderRoute('/products')
-
-    await screen.findByRole('list', { name: 'Products' })
-    expect(screen.queryByRole('link', { name: 'New product' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /edit/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument()
   })
 
   it('shows an error state and recovers on retry', async () => {
@@ -155,6 +138,7 @@ describe('ProductsPage', () => {
       await screen.findByRole('heading', { name: "Couldn't load products" }),
     ).toBeInTheDocument()
     expect(screen.getByText('The database is unavailable.')).toBeInTheDocument()
+    expect(headerCount()).toBe('Manage your products.')
 
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
@@ -217,8 +201,7 @@ describe('ProductsPage', () => {
     expect(listParams(api)).toEqual(['page=2&pageSize=10', 'page=3&pageSize=10'])
   })
 
-  it('links each card to its edit page when authenticated', async () => {
-    signedIn()
+  it('links each card to its edit page', async () => {
     const product = makeProduct({ name: 'Desk lamp' })
     server.use(...productsApi([product]).handlers)
     renderRoute('/products')
@@ -455,7 +438,6 @@ describe('ProductsPage search and sort', () => {
   })
 
   it('shows a no-results state with a Clear search action', async () => {
-    signedIn()
     const api = productsApi(catalog())
     server.use(...api.handlers)
     const { user, router } = renderRoute('/products?search=zzz&sort=name')

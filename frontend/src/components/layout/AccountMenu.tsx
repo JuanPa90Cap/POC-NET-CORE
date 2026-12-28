@@ -1,4 +1,5 @@
 import { ChevronDownIcon, LogOutIcon, UserIcon } from 'lucide-react'
+import { flushSync } from 'react-dom'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -24,9 +25,10 @@ export default function AccountMenu() {
   const navigate = useNavigate()
 
   const handleLogout = () => {
-    // Leave the current (possibly protected) page first so it does not re-route to login itself.
+    // Signing out synchronously lets the current page's ProtectedRoute issue its own
+    // `/login?redirect=…` first; the plain `/login` navigation below is the last one, so it wins.
+    flushSync(signOut)
     void navigate('/login', { replace: true })
-    signOut()
     toast.success('You have been logged out.')
   }
 

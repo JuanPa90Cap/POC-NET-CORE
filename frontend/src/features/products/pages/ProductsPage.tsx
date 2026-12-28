@@ -2,7 +2,6 @@ import { PackageIcon, PlusIcon, SearchXIcon } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/button'
-import { useAuth } from '@/features/auth/auth-context'
 import { useProducts } from '../hooks'
 import { parseListParams, toListSearch } from '../list-params'
 import { ProductList } from '../components/ProductList'
@@ -13,7 +12,6 @@ import { QueryError, StateMessage } from '../components/StateMessage'
 import type { ProductListParams } from '../types'
 
 export function ProductsPage() {
-  const { isAuthenticated } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const params = parseListParams(searchParams)
   const { data, error, isPending, isError, isFetching, isPlaceholderData, refetch } =
@@ -66,12 +64,8 @@ export function ProductsPage() {
       <StateMessage
         icon={<PackageIcon aria-hidden />}
         title="No products yet"
-        description={
-          isAuthenticated
-            ? 'Add your first product to start building the catalog.'
-            : 'There are no products in the catalog. Log in to add one.'
-        }
-        action={isAuthenticated ? createLink('Create product') : null}
+        description="Add your first product to start building your catalog."
+        action={createLink('Create product')}
       />
     )
   } else if (data.items.length === 0) {
@@ -89,11 +83,7 @@ export function ProductsPage() {
   } else {
     content = (
       <>
-        <ProductList
-          products={data.items}
-          canEdit={isAuthenticated}
-          isUpdating={isPlaceholderData}
-        />
+        <ProductList products={data.items} canEdit isUpdating={isPlaceholderData} />
         <ProductsPagination
           page={params.page}
           pageSize={params.pageSize}
@@ -121,11 +111,11 @@ export function ProductsPage() {
               {params.search ? ' found' : ' in the catalog'}
             </>
           ) : (
-            'Browse and manage the product catalog.'
+            'Manage your products.'
           )
         }
         // On phones the bottom tab bar carries "New product".
-        actions={isAuthenticated ? createLink('New product', 'hidden md:inline-flex') : null}
+        actions={createLink('New product', 'hidden md:inline-flex')}
       />
       <ProductsToolbar
         search={params.search}

@@ -9,6 +9,9 @@ export function MobileTabBar() {
   const { pathname } = useLocation()
   const { isAuthenticated } = useAuth()
 
+  // Every tab requires login; anonymous visitors use the header's Log in / Register instead.
+  if (!isAuthenticated) return null
+
   const items = [
     {
       to: '/products',
@@ -17,17 +20,13 @@ export function MobileTabBar() {
       active: isProductsSection(pathname) && !isCreateProduct(pathname),
       primary: false,
     },
-    ...(isAuthenticated
-      ? [
-          {
-            to: '/products/new',
-            label: 'New product',
-            icon: PlusIcon,
-            active: isCreateProduct(pathname),
-            primary: true,
-          },
-        ]
-      : []),
+    {
+      to: '/products/new',
+      label: 'New product',
+      icon: PlusIcon,
+      active: isCreateProduct(pathname),
+      primary: true,
+    },
     {
       to: '/profile',
       label: 'Profile',

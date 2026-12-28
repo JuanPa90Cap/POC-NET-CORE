@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { useAuth } from '@/features/auth/auth-context'
 import { formatDate, formatDateTime, formatPrice } from '../format'
 import { isNotFound, useProduct } from '../hooks'
 import { DeleteProductDialog } from '../components/DeleteProductDialog'
@@ -14,7 +13,6 @@ import { StockBadge, StockCount } from '../components/StockLabel'
 
 export function ProductDetailPage() {
   const { productId = '' } = useParams()
-  const { isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const { data: product, error, isPending, isError, isFetching, refetch } = useProduct(productId)
 
@@ -45,20 +43,18 @@ export function ProductDetailPage() {
         }
         title={product.name}
         actions={
-          isAuthenticated ? (
-            <>
-              <Button asChild variant="outline">
-                <Link to={`/products/${product.id}/edit`}>
-                  <PencilIcon aria-hidden />
-                  Edit
-                </Link>
-              </Button>
-              <DeleteProductDialog
-                product={product}
-                onDeleted={() => void navigate('/products', { replace: true })}
-              />
-            </>
-          ) : null
+          <>
+            <Button asChild variant="outline">
+              <Link to={`/products/${product.id}/edit`}>
+                <PencilIcon aria-hidden />
+                Edit
+              </Link>
+            </Button>
+            <DeleteProductDialog
+              product={product}
+              onDeleted={() => void navigate('/products', { replace: true })}
+            />
+          </>
         }
       />
       <Card className="max-w-3xl gap-0 py-0">
