@@ -17,6 +17,9 @@ public interface IProductRepository
 
     /// <summary>Counts <paramref name="ownerId"/>'s products matching <paramref name="search"/> (null = all), using the same filter as <see cref="ListAsync"/>.</summary>
     Task<int> CountAsync(string ownerId, string? search, CancellationToken ct = default);
+
+    /// <summary>Returns <paramref name="ownerId"/>'s products whose id is in <paramref name="ids"/>; missing and foreign ids are skipped.</summary>
+    Task<IReadOnlyList<Product>> ListOwnedByIdsAsync(string ownerId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
     void Add(Product product);
     void Remove(Product product);
     Task SaveChangesAsync(CancellationToken ct = default);

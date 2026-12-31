@@ -6,6 +6,11 @@ public sealed record CreateProductRequest(string Name, string? Description, deci
 
 public sealed record UpdateProductRequest(string Name, string? Description, decimal Price, int Stock);
 
+/// <summary>Ids to delete. Null when the client omits the field, so the service can reject it with a clear message.</summary>
+public sealed record BulkDeleteProductsRequest(IReadOnlyList<Guid>? Ids);
+
+public sealed record BulkDeleteProductsResponse(int DeletedCount);
+
 public sealed record ProductDto(
     Guid Id,
     string Name,

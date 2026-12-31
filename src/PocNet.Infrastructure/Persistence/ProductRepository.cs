@@ -19,6 +19,10 @@ internal sealed class ProductRepository(AppDbContext db) : IProductRepository
     public Task<int> CountAsync(string ownerId, string? search, CancellationToken ct = default) =>
         Filter(OwnedBy(db.Products, ownerId), search).CountAsync(ct);
 
+    // Tracked on purpose: the caller removes the results and saves in one unit of work.
+    public async Task<IReadOnlyList<Product>> ListOwnedByIdsAsync(string ownerId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
+        await OwnedBy(db.Products, ownerId).Where(p => ids.Contains(p.Id)).ToListAsync(ct);
+
     private static IQueryable<Product> OwnedBy(IQueryable<Product> products, string ownerId) =>
         products.Where(p => p.OwnerId == ownerId);
 
