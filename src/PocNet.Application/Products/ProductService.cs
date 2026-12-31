@@ -89,14 +89,10 @@ public sealed class ProductService(IProductRepository repository, TimeProvider c
         if (ids is null || ids.Count is < 1 or > MaxBulkDeleteIds)
             throw new ValidationException($"Ids must contain between 1 and {MaxBulkDeleteIds} items.");
 
-        var owned = await repository.ListOwnedByIdsAsync(currentUser.UserId, ids.Distinct().ToList(), ct);
-        if (owned.Count == 0)
-            return new BulkDeleteProductsResponse(0);
-
-        foreach (var product in owned)
-            repository.Remove(product);
-        await repository.SaveChangesAsync(ct);
-        return new BulkDeleteProductsResponse(owned.Count);
+        // One set-based delete: an id removed concurrently (another tab, a retry) is simply not counted,
+        // instead of failing the whole batch with a concurrency error.
+        var deleted = await repository.DeleteOwnedByIdsAsync(currentUser.UserId, ids.Distinct().ToList(), ct);
+        return new BulkDeleteProductsResponse(deleted);
     }
 
     // Omitted or blank search/sort fall back to ProductListQuery.Default (no filter, createdAt ascending).

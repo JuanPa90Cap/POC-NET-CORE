@@ -189,6 +189,46 @@ public class ProductsBulkDeleteApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Invalid_token_returns_401_and_deletes_nothing()
+    {
+        var user = await UserAsync();
+        var own = await CreateAsync(user, "Own");
+        var bad = _factory.CreateClient();
+        bad.DefaultRequestHeaders.Authorization = new("Bearer", "invalid.token.value");
+
+        var response = await bad.PostAsJsonAsync(Url, new BulkDeleteProductsRequest([own.Id]));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal([own.Id], await StoredIdsAsync(user));
+    }
+
+    // The limit counts ids as sent, duplicates included.
+    [Fact]
+    public async Task More_than_100_duplicate_owned_ids_returns_400_and_deletes_nothing()
+    {
+        var user = await UserAsync();
+        var own = await CreateAsync(user, "Own");
+
+        var response = await user.PostAsJsonAsync(Url, new BulkDeleteProductsRequest(Enumerable.Repeat(own.Id, 101).ToList()));
+
+        await AssertInvalidIdsAsync(response);
+        Assert.Equal([own.Id], await StoredIdsAsync(user));
+    }
+
+    [Fact]
+    public async Task Malformed_id_returns_400_and_deletes_nothing()
+    {
+        var user = await UserAsync();
+        var own = await CreateAsync(user, "Own");
+        using var content = new StringContent($"{{\"ids\":[\"{own.Id}\",\"not-a-guid\"]}}", Encoding.UTF8, "application/json");
+
+        var response = await user.PostAsync(Url, content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal([own.Id], await StoredIdsAsync(user));
+    }
+
+    [Fact]
     public async Task OpenApi_documents_bulk_delete_with_bearer_scheme_and_responses()
     {
         using var enabled = _factory.WithWebHostBuilder(b => b.UseSetting("ApiDocs:Enabled", "true"));

@@ -283,14 +283,13 @@ public class ProductServiceTests
         var own2 = await _sut.CreateAsync(new CreateProductRequest("Own 2", null, 1m, 0));
         var kept = await _sut.CreateAsync(new CreateProductRequest("Kept", null, 1m, 0));
         var foreign = AddForeignProduct();
-        var savesBefore = _repository.SaveCount;
 
         var result = await _sut.DeleteManyAsync([own1.Id, own2.Id, own1.Id, foreign.Id, Guid.NewGuid()]);
 
         Assert.Equal(new BulkDeleteProductsResponse(2), result);
-        Assert.Equal("user-a", _repository.LastListByIdsOwner);
+        Assert.Equal("user-a", _repository.LastDeleteOwner);
+        Assert.Equal(4, _repository.LastDeleteIds!.Count); // duplicates removed before the repository call
         Assert.Equal([kept.Id, foreign.Id], _repository.Items.Select(p => p.Id));
-        Assert.Equal(savesBefore + 1, _repository.SaveCount);
     }
 
     [Fact]
@@ -330,7 +329,7 @@ public class ProductServiceTests
 
         Assert.Equal("Ids must contain between 1 and 100 items.", ex.Message);
         Assert.Equal([own.Id], _repository.Items.Select(p => p.Id));
-        Assert.Null(_repository.LastListByIdsOwner);
+        Assert.Null(_repository.LastDeleteOwner);
         Assert.Equal(savesBefore, _repository.SaveCount);
     }
 
@@ -399,13 +398,14 @@ public class ProductServiceTests
                     p.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                     (p.Description?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false));
 
-        public string? LastListByIdsOwner { get; private set; }
+        public string? LastDeleteOwner { get; private set; }
+        public IReadOnlyCollection<Guid>? LastDeleteIds { get; private set; }
 
-        public Task<IReadOnlyList<Product>> ListOwnedByIdsAsync(string ownerId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+        public Task<int> DeleteOwnedByIdsAsync(string ownerId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
         {
-            LastListByIdsOwner = ownerId;
-            return Task.FromResult<IReadOnlyList<Product>>(
-                Items.Where(p => p.OwnerId == ownerId && ids.Contains(p.Id)).ToList());
+            LastDeleteOwner = ownerId;
+            LastDeleteIds = ids;
+            return Task.FromResult(Items.RemoveAll(p => p.OwnerId == ownerId && ids.Contains(p.Id)));
         }
 
         public void Add(Product product) => Items.Add(product);
