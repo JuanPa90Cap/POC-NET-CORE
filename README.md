@@ -97,6 +97,20 @@ docker compose up -d --build api web
 
 To reset everything (database and secrets): `docker compose down -v`.
 
+### Demo data (development only)
+
+With the API running, seed 200 demo products owned by a demo user, created through the API so every
+validation applies:
+
+```powershell
+./scripts/seed-demo-data.ps1                       # http://localhost:8080, 200 products
+./scripts/seed-demo-data.ps1 -Count 50 -BaseUrl http://localhost:3000
+```
+
+Log in to the web app as `demo@pocnet.local` / `Demo-Passw0rd` to see them. The script registers the user
+on first run and does nothing if that user already has products; delete them (bulk delete) to reload.
+That password is a published development credential: never use it outside local development.
+
 ## Run the API from your IDE
 
 Requirements: .NET SDK 10 (pinned in `global.json`). Start only the database, then pass the generated
