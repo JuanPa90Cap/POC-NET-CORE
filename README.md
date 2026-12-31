@@ -87,6 +87,14 @@ using the .NET key-per-file configuration provider. The secrets never touch the 
 
 The `api` container runs as `Production`, as a non-root user, on port 8080, and applies pending migrations on startup.
 
+**After pulling or changing code**, rebuild the images: running containers keep the code they were built with.
+A new endpoint called from a newer frontend (for example `npm run dev`) otherwise fails against the old API
+(a missing route answers `405`). The database volume and its data are kept:
+
+```powershell
+docker compose up -d --build api web
+```
+
 To reset everything (database and secrets): `docker compose down -v`.
 
 ## Run the API from your IDE
