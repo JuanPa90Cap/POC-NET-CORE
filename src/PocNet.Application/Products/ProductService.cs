@@ -12,6 +12,7 @@ public interface IProductService
     Task<ProductDto> CreateAsync(CreateProductRequest request, CancellationToken ct = default);
     Task<ProductDto> UpdateAsync(Guid id, UpdateProductRequest request, CancellationToken ct = default);
     Task DeleteAsync(Guid id, CancellationToken ct = default);
+    Task<BulkDeleteProductsResponse> DeleteManyAsync(IReadOnlyList<Guid>? ids, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -22,6 +23,7 @@ public sealed class ProductService(IProductRepository repository, TimeProvider c
 {
     public const int MaxPageSize = 100;
     public const int MaxSearchLength = 100;
+    public const int MaxBulkDeleteIds = MaxPageSize;
 
     // Accepted sort tokens, in the order the error message lists them. Matching is exact (case-sensitive).
     private static readonly (string Token, ProductSortField Field, bool Descending)[] SortTokens =
@@ -78,6 +80,19 @@ public sealed class ProductService(IProductRepository repository, TimeProvider c
         var product = await FindAsync(id, ct);
         repository.Remove(product);
         await repository.SaveChangesAsync(ct);
+    }
+
+    // The limit applies to the list as sent (duplicates included). Missing and foreign ids are skipped
+    // silently, so the count is the only signal and cannot be used to probe other users' ids.
+    public async Task<BulkDeleteProductsResponse> DeleteManyAsync(IReadOnlyList<Guid>? ids, CancellationToken ct = default)
+    {
+        if (ids is null || ids.Count is < 1 or > MaxBulkDeleteIds)
+            throw new ValidationException($"Ids must contain between 1 and {MaxBulkDeleteIds} items.");
+
+        // One set-based delete: an id removed concurrently (another tab, a retry) is simply not counted,
+        // instead of failing the whole batch with a concurrency error.
+        var deleted = await repository.DeleteOwnedByIdsAsync(currentUser.UserId, ids.Distinct().ToList(), ct);
+        return new BulkDeleteProductsResponse(deleted);
     }
 
     // Omitted or blank search/sort fall back to ProductListQuery.Default (no filter, createdAt ascending).

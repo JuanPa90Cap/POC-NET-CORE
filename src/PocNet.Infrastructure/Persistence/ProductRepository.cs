@@ -19,6 +19,11 @@ internal sealed class ProductRepository(AppDbContext db) : IProductRepository
     public Task<int> CountAsync(string ownerId, string? search, CancellationToken ct = default) =>
         Filter(OwnedBy(db.Products, ownerId), search).CountAsync(ct);
 
+    // A single DELETE ... WHERE OwnerId = @owner AND Id IN (...): atomic, no load/save window, and the
+    // affected row count is the number actually deleted. Runs immediately, outside SaveChangesAsync.
+    public Task<int> DeleteOwnedByIdsAsync(string ownerId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
+        OwnedBy(db.Products, ownerId).Where(p => ids.Contains(p.Id)).ExecuteDeleteAsync(ct);
+
     private static IQueryable<Product> OwnedBy(IQueryable<Product> products, string ownerId) =>
         products.Where(p => p.OwnerId == ownerId);
 

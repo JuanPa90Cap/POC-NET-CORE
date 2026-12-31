@@ -276,6 +276,63 @@ public class ProductServiceTests
         Assert.Equal(0, _repository.CountCalls);
     }
 
+    [Fact]
+    public async Task DeleteManyAsync_deletes_only_own_products_counts_duplicates_once_and_ignores_the_rest()
+    {
+        var own1 = await _sut.CreateAsync(new CreateProductRequest("Own 1", null, 1m, 0));
+        var own2 = await _sut.CreateAsync(new CreateProductRequest("Own 2", null, 1m, 0));
+        var kept = await _sut.CreateAsync(new CreateProductRequest("Kept", null, 1m, 0));
+        var foreign = AddForeignProduct();
+
+        var result = await _sut.DeleteManyAsync([own1.Id, own2.Id, own1.Id, foreign.Id, Guid.NewGuid()]);
+
+        Assert.Equal(new BulkDeleteProductsResponse(2), result);
+        Assert.Equal("user-a", _repository.LastDeleteOwner);
+        Assert.Equal(4, _repository.LastDeleteIds!.Count); // duplicates removed before the repository call
+        Assert.Equal([kept.Id, foreign.Id], _repository.Items.Select(p => p.Id));
+    }
+
+    [Fact]
+    public async Task DeleteManyAsync_with_no_matches_returns_zero()
+    {
+        var foreign = AddForeignProduct();
+
+        var result = await _sut.DeleteManyAsync([foreign.Id, Guid.NewGuid()]);
+
+        Assert.Equal(0, result.DeletedCount);
+        Assert.Contains(foreign, _repository.Items);
+    }
+
+    [Fact]
+    public async Task DeleteManyAsync_accepts_exactly_100_ids()
+    {
+        var own = await _sut.CreateAsync(new CreateProductRequest("Own", null, 1m, 0));
+        var ids = Enumerable.Range(0, 99).Select(_ => Guid.NewGuid()).Append(own.Id).ToList();
+
+        var result = await _sut.DeleteManyAsync(ids);
+
+        Assert.Equal(1, result.DeletedCount);
+        Assert.Empty(_repository.Items);
+    }
+
+    public static TheoryData<int?> InvalidBulkDeleteSizes => new() { null, 0, 101 };
+
+    [Theory]
+    [MemberData(nameof(InvalidBulkDeleteSizes))]
+    public async Task DeleteManyAsync_with_missing_empty_or_too_many_ids_throws_and_deletes_nothing(int? size)
+    {
+        var own = await _sut.CreateAsync(new CreateProductRequest("Own", null, 1m, 0));
+        var savesBefore = _repository.SaveCount;
+        List<Guid>? ids = size is null ? null : Enumerable.Range(0, size.Value).Select(_ => own.Id).ToList();
+
+        var ex = await Assert.ThrowsAsync<ValidationException>(() => _sut.DeleteManyAsync(ids));
+
+        Assert.Equal("Ids must contain between 1 and 100 items.", ex.Message);
+        Assert.Equal([own.Id], _repository.Items.Select(p => p.Id));
+        Assert.Null(_repository.LastDeleteOwner);
+        Assert.Equal(savesBefore, _repository.SaveCount);
+    }
+
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = now;
@@ -340,6 +397,16 @@ public class ProductServiceTests
                 : Items.Where(p => p.OwnerId == ownerId).Where(p =>
                     p.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                     (p.Description?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false));
+
+        public string? LastDeleteOwner { get; private set; }
+        public IReadOnlyCollection<Guid>? LastDeleteIds { get; private set; }
+
+        public Task<int> DeleteOwnedByIdsAsync(string ownerId, IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+        {
+            LastDeleteOwner = ownerId;
+            LastDeleteIds = ids;
+            return Task.FromResult(Items.RemoveAll(p => p.OwnerId == ownerId && ids.Contains(p.Id)));
+        }
 
         public void Add(Product product) => Items.Add(product);
 

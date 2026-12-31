@@ -44,6 +44,7 @@ Application defines interfaces and Infrastructure implements them, so the domain
 | POST | `/api/products` | bearer |
 | PUT | `/api/products/{id}` | bearer |
 | DELETE | `/api/products/{id}` | bearer |
+| POST | `/api/products/bulk-delete` `{ ids: [...] }` | bearer → `{ deletedCount }` |
 
 **Product ownership.** Every product belongs to the user who created it: `POST /api/products` takes the owner
 from the token's `sub` claim and ignores any owner sent in the body. Users only see and manage their own products.
@@ -55,6 +56,11 @@ List query parameters (all optional; omitting `search` and `sort` returns oldest
 
 - `search`: trimmed, case-insensitive substring match on name or description; blank = no filter; more than 100 characters → 400 `Search cannot exceed 100 characters.` `totalCount` is the filtered count.
 - `sort`: `name`, `-name`, `price`, `-price`, `stock`, `-stock`, `createdAt` (default), `-createdAt` (`-` = descending); ties broken by id; anything else → 400 `Sort must be one of: name, -name, price, -price, stock, -stock, createdAt, -createdAt.`
+
+**Bulk delete.** `POST /api/products/bulk-delete` with `{ "ids": ["<guid>", ...] }` deletes the caller's products
+among `ids` and returns `200 { "deletedCount": n }`. Ids that do not exist or belong to another user are ignored
+(those products are not changed), and duplicate ids count once. A missing body, missing/empty `ids` or more than
+100 ids → 400 `Ids must contain between 1 and 100 items.` and nothing is deleted. Without a token → 401.
 
 `src/PocNet.Api/PocNet.Api.http` has ready-to-run requests for VS Code / Visual Studio / Rider.
 
@@ -80,6 +86,14 @@ The API reads one file per setting (`ConnectionStrings__Default`, `Jwt__SigningK
 using the .NET key-per-file configuration provider. The secrets never touch the repository or the host filesystem.
 
 The `api` container runs as `Production`, as a non-root user, on port 8080, and applies pending migrations on startup.
+
+**After pulling or changing code**, rebuild the images: running containers keep the code they were built with.
+A new endpoint called from a newer frontend (for example `npm run dev`) otherwise fails against the old API
+(a missing route answers `405`). The database volume and its data are kept:
+
+```powershell
+docker compose up -d --build api web
+```
 
 To reset everything (database and secrets): `docker compose down -v`.
 

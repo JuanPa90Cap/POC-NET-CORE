@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using PocNet.Application.Common;
 using PocNet.Application.Products;
 
@@ -63,4 +64,17 @@ public sealed class ProductsController(IProductService products) : ControllerBas
         await products.DeleteAsync(id, ct);
         return NoContent();
     }
+
+    /// <summary>
+    /// Deletes the caller's products among <c>ids</c> (1 to 100). Missing or foreign ids are ignored and
+    /// duplicates count once. An empty body is let through so the service rejects it with the same message.
+    /// </summary>
+    [HttpPost("bulk-delete")]
+    [ProducesResponseType<BulkDeleteProductsResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public Task<BulkDeleteProductsResponse> BulkDelete(
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] BulkDeleteProductsRequest? request,
+        CancellationToken ct) =>
+        products.DeleteManyAsync(request?.Ids, ct);
 }

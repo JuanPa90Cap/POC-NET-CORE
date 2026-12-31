@@ -18,6 +18,13 @@ Authorization: Bearer {{login.response.body.accessToken}}
 GET {{host}}/api/products/00000000-0000-0000-0000-000000000000
 Authorization: Bearer {{login.response.body.accessToken}}
 
+### Bulk delete my products (1-100 ids; unknown or foreign ids are ignored)
+POST {{host}}/api/products/bulk-delete
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.accessToken}}
+
+{ "ids": ["00000000-0000-0000-0000-000000000000"] }
+
 ### Register (returns accessToken)
 POST {{host}}/api/auth/register
 Content-Type: application/json

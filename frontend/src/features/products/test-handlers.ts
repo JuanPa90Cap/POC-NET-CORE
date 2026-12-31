@@ -146,6 +146,24 @@ export function productsApi(initial: Product[] = []) {
         headers: { Location: apiUrl(`/api/products/${created.id}`) },
       })
     }),
+    // S3/S4: `products` are the caller's own; unknown (or another user's) ids are ignored and
+    // duplicates count once. 1–100 ids, otherwise 400 and nothing is deleted.
+    http.post(apiUrl('/api/products/bulk-delete'), async ({ request }) => {
+      const { body, authorization } = await record(request)
+      if (!authorization) return unauthorized()
+      const ids = (body as { ids?: unknown } | null)?.ids
+      if (!Array.isArray(ids) || ids.length === 0 || ids.length > 100) {
+        return badRequest('Provide between 1 and 100 product ids.')
+      }
+      let deletedCount = 0
+      for (const id of new Set(ids)) {
+        const index = products.findIndex((p) => p.id === id)
+        if (index === -1) continue
+        products.splice(index, 1)
+        deletedCount += 1
+      }
+      return HttpResponse.json({ deletedCount })
+    }),
     http.put(apiUrl('/api/products/:id'), async ({ request, params }) => {
       const { body, authorization } = await record(request)
       if (!authorization) return unauthorized()

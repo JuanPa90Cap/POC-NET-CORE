@@ -69,6 +69,10 @@ invalid product can never exist in memory or be persisted.
 - **Listing.** Validates `page >= 1`, `pageSize` in `1..100`, `search` up to 100 characters, and
   `sort` against a fixed token list (`name`, `price`, `stock`, `createdAt`, each optionally
   prefixed with `-` for descending). Default order is `createdAt` ascending.
+- **Bulk delete.** `DeleteManyAsync` validates 1 to 100 ids (counted as sent), removes duplicates, and
+  issues one owner-scoped set-based delete (`ExecuteDeleteAsync`). Missing or foreign ids are ignored;
+  the response is `{ deletedCount }`. Being a single statement, ids deleted concurrently by another
+  request are simply not counted instead of failing the batch.
 - **Time.** Uses `TimeProvider`, so tests control the clock.
 
 ### 2.3 Infrastructure
@@ -181,6 +185,9 @@ Each feature owns its API calls, query keys, hooks, schemas, components and page
 - Non-2xx responses become an `ApiError` built from the problem details body; network failures
   become a network `ApiError`. A 401 on an authenticated request clears the session and triggers
   the unauthorized handler.
+- **Bulk selection.** `ProductsPage` keeps the selected ids for the current page only (cleared when
+  page, search or sort change); `ProductSelectionBar` and `BulkDeleteProductsDialog` confirm and call
+  `POST /api/products/bulk-delete` through `useBulkDeleteProducts`.
 - **TanStack Query** caches server state per feature query keys. Create and update write the returned
   product into the detail cache and invalidate the lists; delete invalidates the detail and the lists. Forms use react-hook-form with zod schemas that mirror the API
   rules.
