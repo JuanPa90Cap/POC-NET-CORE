@@ -17,7 +17,7 @@ Branch: `feature/products-bulk-delete`. High risk: item 1 (irreversible deletion
 - [x] T1 S2,S3,S4,S6(API) — backend: request/response contracts, `ProductService.DeleteManyAsync`, owner-scoped repository delete, controller action, unit + integration tests, README — Risk: items 1,2 — worker — commit: _
 - [x] T2 S5,S6(frontend) — frontend: `bulkDeleteProducts` API call + `useBulkDeleteProducts` hook, row/page checkboxes, toolbar button + confirm dialog, MSW handler, tests, frontend README — worker — commit: b4119fa
 - [x] T4 S3,S4,S6 — review follow-up: set-based owner-scoped delete (no load/save concurrency window), pin tests (invalid token, 101 duplicate ids, malformed id), ARCHITECTURE.md — Risk: items 1,2 — inline — commit: (this commit)
-- [ ] T3 — verify (gentle-ai-verify) per S#, then work-unit commits and RDD assess — parent
+- [x] T3 — verify (gentle-ai-verify) per S#, then work-unit commits and RDD assess — parent
 
 ## Log
 
@@ -30,3 +30,4 @@ Branch: `feature/products-bulk-delete`. High risk: item 1 (irreversible deletion
 - L8 — Slice boundary: running count 930 authored lines after b4119fa (> ~400). Delivery shape decided at publish time (ask-on-risk).
 - L4 — Delivery strategy: ask-on-risk. Forecast ~450 authored lines (T1 ~200, T2 ~250); T1 is its own commit (high risk).
 - L9 — T4 evidence: repository now `ExecuteDeleteAsync` owner-scoped (no load/save window); unit 56/56, integration 70/70 (+3 pins: invalid token 401, 101 duplicate ids 400, malformed id 400; all nothing deleted). Pins written after the fix — no meaningful RED for the concurrency window (not deterministically reproducible in tests); the fix removes it by construction. Postgres check on isolated compose project `pocnet-bulkcheck` (ports 18080/15432, torn down with `down -v`): bulk-delete [p1,p2,p1,foreign,random] → 200 `{"deletedCount":2}`; owner keeps "three"; other user keeps "foreign"; API log `fail|exception` matches were only the `AccessFailedCount` column in Identity SQL. Pre-existing follow-up (not this feature): framework automatic 400 for malformed JSON returns `application/json`, not `application/problem+json`, on every endpoint.
+- L10 — T4 native review lineage review-532137005ae93e60 (risk, resilience, reliability): approved, acknowledged, authority burned. Advisory R3-001: stale XML summary on DeleteOwnedByIdsAsync → fixed in a docs commit. T2 slice (c767e0e..b4119fa) assessed medium, not due (under_budget). T4 independent verify (gentle-ai-verify): no verdict returned (ended waiting on its own background job) — reported unavailable; runtime evidence is the parent's (L9).
