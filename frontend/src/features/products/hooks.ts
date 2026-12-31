@@ -1,7 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ApiError, getErrorMessage } from '@/lib/api'
-import { createProduct, deleteProduct, getProduct, listProducts, updateProduct } from './api'
+import {
+  bulkDeleteProducts,
+  createProduct,
+  deleteProduct,
+  getProduct,
+  listProducts,
+  updateProduct,
+} from './api'
 import { productKeys } from './query-keys'
 import type { Product, ProductInput, ProductListParams } from './types'
 
@@ -77,6 +84,27 @@ export function useDeleteProduct() {
       // The detail page may still be mounted: mark it stale without refetching a 404.
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: productKeys.detail(id), refetchType: 'none' }),
+        queryClient.invalidateQueries({ queryKey: productKeys.lists() }),
+      ])
+    },
+    onError: (error) => {
+      toast.error(getErrorMessage(error))
+    },
+  })
+}
+
+export function useBulkDeleteProducts() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: bulkDeleteProducts,
+    onSuccess: async ({ deletedCount }, ids) => {
+      if (deletedCount === 0) toast.info('No products were deleted.')
+      else toast.success(`Deleted ${deletedCount} ${deletedCount === 1 ? 'product' : 'products'}.`)
+      // Same as a single delete: mark details stale without refetching a 404.
+      await Promise.all([
+        ...ids.map((id) =>
+          queryClient.invalidateQueries({ queryKey: productKeys.detail(id), refetchType: 'none' }),
+        ),
         queryClient.invalidateQueries({ queryKey: productKeys.lists() }),
       ])
     },

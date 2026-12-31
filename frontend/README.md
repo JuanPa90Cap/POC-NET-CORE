@@ -7,6 +7,14 @@ visitors are sent to `/login?redirect=…` and return there after logging in. Th
 the signed-in user's own products, so the list, search, sort and paging cover just those. Login and
 register are the only public pages; the app navigation is shown to signed-in users only.
 
+Bulk delete: each product card in `/products` has a checkbox and "Select all" selects every product
+on the current page. The selection covers that page only and clears when the page, page size,
+search or sort changes. "Delete selected (n)" asks for confirmation, then calls
+`POST /api/products/bulk-delete` with `{ "ids": [...] }` (1–100 ids; the API deletes only the
+caller's products and ignores the rest), toasts the returned `deletedCount`, clears the selection
+and refreshes the list. On an error the toast shows the API's problem detail and the selection is
+kept.
+
 Stack: Vite, React, TypeScript (strict), React Router, TanStack Query, react-hook-form + zod,
 Tailwind CSS + shadcn/ui, Vitest + Testing Library + MSW, ESLint + Prettier.
 

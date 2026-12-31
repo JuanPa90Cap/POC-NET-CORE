@@ -17,6 +17,16 @@ export interface ProductInput {
   stock: number
 }
 
+/** Body of `POST /api/products/bulk-delete` (1–100 ids). */
+export interface BulkDeleteProductsRequest {
+  ids: string[]
+}
+
+/** Response of `POST /api/products/bulk-delete`: only the caller's products are deleted. */
+export interface BulkDeleteProductsResult {
+  deletedCount: number
+}
+
 /** Page of results returned by `GET /api/products`. */
 export interface PagedResult<T> {
   items: T[]
